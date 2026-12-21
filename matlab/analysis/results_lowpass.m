@@ -28,18 +28,19 @@ for c = 1:length(conditions)
 end
 
 % 2. Figure: ASR per attack (left) and WER (right), from no filter to strongest
-figure('Position', [100 100 1100 380]);
+labels = ["none", string(strengths) + " Hz"];
+figure('Position', [100 100 1100 440]);
 subplot(1, 2, 1);
 plot(1:4, asr', '-o', 'LineWidth', 1.5);
 xticks(1:4);
-xticklabels(strrep(conditions, "_", " "));
+xticklabels(labels);
 ylabel('ASR (%)  lower = better');
 legend(attacks, 'Location', 'best');
 title(['Attacks that got through: ' name]);
 subplot(1, 2, 2);
 bar(wer);
 xticks(1:4);
-xticklabels(strrep(conditions, "_", " "));
+xticklabels(labels);
 ylabel('WER (%)  lower = better');
 title('Errors on normal speech');
 if ~exist('figures', 'dir')
