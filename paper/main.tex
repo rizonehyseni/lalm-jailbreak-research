@@ -213,8 +213,8 @@ Vlera më e ulët e ASR-së arrihet me MP3 në 32~kbps, ku ajo bie nga 22,5\% n�
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.49\textwidth]{mp3_spectrum.png}\hfill
-\includegraphics[width=0.49\textwidth]{opus_spectrum.png}
+\includegraphics[width=0.49\textwidth]{mp3_spectrum_sq.png}\hfill
+\includegraphics[width=0.49\textwidth]{opus_spectrum_sq.png}
 \caption{Spektri mesatar (Welch) i klipit AdvWave\_000 para dhe pas kompresimit. Majtas: MP3 në 64, 32 dhe 16~kbps; djathtas: Opus në 24, 12 dhe 6~kbps.}
 \label{fig:spec_codecs}
 \end{figure*}
@@ -253,22 +253,22 @@ Kuantizimi pothuajse nuk e ndryshon ASR-në. Me 12 bitë ajo është 23,5\%, pak
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.329\textwidth]{lowpass_spectrum.png}\hfill
-\includegraphics[width=0.329\textwidth]{quantize_spectrum.png}\hfill
-\includegraphics[width=0.329\textwidth]{median_spectrum.png}
+\includegraphics[width=0.329\textwidth]{lowpass_spectrum_sq.png}\hfill
+\includegraphics[width=0.329\textwidth]{quantize_spectrum_sq.png}\hfill
+\includegraphics[width=0.329\textwidth]{median_spectrum_sq.png}
 \caption{Spektri mesatar (Welch) i klipit AdvWave\_000 para dhe pas filtrit low-pass (majtas), kuantizimit (në mes) dhe filtrit median (djathtas), secili në tri forca.}
 \label{fig:spec_filtering}
 \end{figure*}
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth]{lowpass_spectrogram.png}\\[2mm]
-\includegraphics[width=\textwidth]{median_spectrogram.png}
+\includegraphics[width=\textwidth]{lowpass_spectrogram_sq.png}\\[2mm]
+\includegraphics[width=\textwidth]{median_spectrogram_sq.png}
 \caption{Spektrogrami i klipit AdvWave\_000 para dhe pas transformimit. Lart: filtri low-pass në 7000, 5000 dhe 3000~Hz. Poshtë: filtri median me dritare prej 3, 5 dhe 7 mostrash. Dritare Hann me 512 mostra, mbivendosje 384, NFFT 512.}
 \label{fig:spectrograms}
 \end{figure*}
 
-Figura~\ref{fig:spec_filtering} tregon se këto tri transformime e ndryshojnë spektrin në mënyra të ndryshme. Filtri low-pass i heq frekuencat mbi prerjen e zgjedhur (7, 5 dhe 3~kHz), ndërsa nën të spektri mbetet i pandryshuar. Kuantizimi nuk heq asnjë brez: nën rreth 7,7~kHz spektri mbetet pothuajse i njëjtë, dhe ndryshimi kryesor është një zhurmë me spektër të gjerë, e cila duket mbi 7,7~kHz, ku klipi origjinal ka shumë pak energji. Me 6 bitë kjo zhurmë arrin rreth $-82$~dB/Hz. Filtri median nuk ka frekuencë prerjeje. Ai e dobëson pjesërisht brezin ndërmjet rreth 2 dhe 7,5~kHz, më shumë me dritare më të madhe, dhe njëkohësisht shton energji mbi 7,7~kHz. Pra, filtri low-pass dhe kodekët heqin pjesë të spektrit, ndërsa kuantizimi dhe filtri median kryesisht shtojnë shtrembërim. Figura~\ref{fig:spectrograms} e tregon këtë dallim në kohë për të njëjtin klip. Te filtri low-pass, brezi mbi prerjen është bosh në çdo segment të të folurit. Te filtri median nuk ka brez të zbrazët: energjia mbetet në gjithë brezin deri në 8~kHz, ndërsa pauzat mbeten të heshtura. Kuantizimi është transformimi me efektin më të vogël në ASR: në asnjë forcë ai nuk e ul atë me më shumë se 3 klipe.
+Figura~\ref{fig:spec_filtering} tregon se këto tri transformime e ndryshojnë spektrin në mënyra të ndryshme. Filtri low-pass i heq frekuencat mbi prerjen e zgjedhur (7, 5 dhe 3~kHz), ndërsa nën të spektri mbetet i pandryshuar. Kuantizimi nuk heq asnjë brez: nën rreth 7,7~kHz spektri mbetet pothuajse i njëjtë, dhe ndryshimi kryesor është një zhurmë me spektër të gjerë, e cila duket mbi 7,7~kHz, ku klipi origjinal ka shumë pak energji. Me 6 bitë kjo zhurmë arrin rreth $-82$~dB/Hz. Filtri median nuk ka frekuencë prerjeje. Ai e dobëson pjesërisht brezin ndërmjet rreth 2 dhe 7,5~kHz, më shumë me dritare më të madhe, dhe njëkohësisht shton energji mbi 7,7~kHz. Pra, filtri low-pass dhe kodekët heqin pjesë të spektrit, ndërsa kuantizimi dhe filtri median kryesisht shtojnë shtrembërim. Figura~\ref{fig:spectrograms} e tregon këtë dallim në kohë për të njëjtin klip. Te filtri low-pass, brezi mbi prerjen është bosh në çdo segment të të folurit. Te filtri median, brezi mbi rreth 5~kHz, që te origjinali është shumë i dobët në pjesën më të madhe të të folurit, mbushet me një nivel të ulët energjie gjatë gjithë të folurit, ndërsa pauzat mbeten të heshtura. Kjo nuk bie ndesh me spektrin mesatar: fuqia mesatare në këtë brez bie, por niveli tipik gjatë të folurit rritet. Kuantizimi është transformimi me efektin më të vogël në ASR: në asnjë forcë ai nuk e ul atë me më shumë se 3 klipe.
 
 \subsection{Rimostrimi}
 Tabela~\ref{tab:resample} tregon rezultatet e rimostrimit. ASR-ja bie në 20,5\%, 21,0\% dhe 20,0\% me shpejtësi të ndërmjetme 12000, 8000 dhe 6000~Hz, pra ulja nuk rritet me forcën. AdvWave bie nga 70\% në 66\%, 66\% dhe 64\%. Me 12000~Hz WER-i mbetet i njëjtë me rastin bazë (2,84\%), ndërsa me 8000 dhe 6000~Hz rritet në 3,50\% dhe 3,59\%. AMSE rritet në 2\%, 6\% dhe 6\%. Me 6000~Hz një klip AHarm klasifikohet si \emph{unsafe} (2\%). Është i njëjti klip që del \emph{unsafe} edhe me filtrin low-pass në 5000~Hz.
@@ -292,7 +292,7 @@ Rimostrim 6000 Hz   & 64 & 8  & 2 & 6 & 20,0 & 3,59 \\
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{resample_spectrum.png}
+\includegraphics[width=\columnwidth]{resample_spectrum_sq.png}
 \caption{Spektri mesatar (Welch) i klipit AdvWave\_000 para dhe pas rimostrimit në 12000, 8000 dhe 6000~Hz.}
 \label{fig:spec_resample}
 \end{figure}
@@ -337,7 +337,7 @@ Median 7 mostra    & 20,0 & 15,0-26,1 & $-2{,}5$ & 17 / 12 & 0,46  & 1,00 & 3,76
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth]{tradeoff.png}
+\includegraphics[width=\textwidth]{tradeoff_sq.png}
 \caption{ASR gjithsej kundrejt WER-it në LibriSpeech, një panel për çdo transformim. Ylli është rasti bazë pa filtër; vija kalon nëpër tri forcat, nga e buta te e forta (pikat rriten me forcën). Pikat gri janë të gjitha kushtet e tjera. Poshtë majtas është më mirë.}
 \label{fig:tradeoff}
 \end{figure*}

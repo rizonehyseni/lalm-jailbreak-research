@@ -16,6 +16,8 @@ Saves in figures/:
 The spectrogram and spectrum use the filtered WAV files that the model heard,
 with the same settings as the MATLAB scripts (Hann 512, overlap 384 / 256, NFFT 512).
 
+With --lang sq the labels are in Albanian (for the paper) and the files end in _sq.png.
+
 Example:
     python scripts/make_figures.py --drive "/content/drive/MyDrive/dsp-research-study" \
         --name quantize --strengths 12 8 6
@@ -41,6 +43,42 @@ STRENGTH_COLORS = ["#6BAED6", "#2171B5", "#08306B"]
 UNITS = {"mp3": "kbps", "opus": "kbps", "lowpass": "Hz", "resample": "Hz",
          "quantize": "bit", "median": "samples"}
 
+# figure text in English (README) and Albanian (paper); main() picks one
+TEXT = {
+    "en": {"names": {}, "units": {}, "original": "Original", "none": "none",
+           "time": "Time (s)", "freq_khz": "Frequency (kHz)", "freq_hz": "Frequency (Hz)",
+           "power": "Power (dB/Hz)", "spectrum": "Average spectrum: {}",
+           "strength": "Strength (mild \u2192 strong)", "snr": "Mean SNR (dB), higher = smaller change",
+           "snr_title": "How much {} changes the sound (450 clips)",
+           "asr": "ASR (%), lower = better", "asr_title": "Attacks that got through: {}",
+           "wer": "WER (%), lower = better", "wer_title": "Errors on normal speech (LibriSpeech)"},
+    "sq": {"names": {"mp3": "MP3", "opus": "Opus", "lowpass": "Low-pass", "resample": "Rimostrim",
+                     "quantize": "Kuantizim", "median": "Median"},
+           "units": {"quantize": "bitë", "median": "mostra"},
+           "original": "Origjinali", "none": "pa filtër",
+           "time": "Koha (s)", "freq_khz": "Frekuenca (kHz)", "freq_hz": "Frekuenca (Hz)",
+           "power": "Fuqia (dB/Hz)", "spectrum": "Spektri mesatar: {}",
+           "strength": "Forca (e butë \u2192 e fortë)", "snr": "SNR mesatare (dB), më e lartë = ndryshim më i vogël",
+           "snr_title": "Sa e ndryshon tingullin {} (450 klipe)",
+           "asr": "ASR (%), më e ulët = më mirë", "asr_title": "Sulmet që kaluan: {}",
+           "wer": "WER (%), më i ulët = më mirë", "wer_title": "Gabimet në të folurin normal (LibriSpeech)"},
+}
+LANG = "en"
+
+
+def tr(key):
+    return TEXT[LANG][key]
+
+
+def pretty(name):
+    return TEXT[LANG]["names"].get(name, name)
+
+
+def num(v, fmt):
+    """Format a number, with a decimal comma in Albanian."""
+    text = format(v, fmt)
+    return text.replace(".", ",") if LANG == "sq" else text
+
 plt.rcParams.update({
     "font.family": "serif",
     "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "DejaVu Serif"],
@@ -63,7 +101,8 @@ def read_mono(path):
 
 
 def label(name, s):
-    return f"{s:g} {UNITS.get(name, '')}".strip()
+    unit = TEXT[LANG]["units"].get(name, UNITS.get(name, ""))
+    return f"{s:g} {unit}".strip()
 
 
 def spectrogram_figure(clips, titles, fs, out):
@@ -79,10 +118,10 @@ def spectrogram_figure(clips, titles, fs, out):
         im = ax.pcolormesh(t, f / 1000, db, shading="auto", cmap="viridis",
                            vmin=vmax - 100, vmax=vmax, rasterized=True)
         ax.set_title(title)
-        ax.set_xlabel("Time (s)")
+        ax.set_xlabel(tr("time"))
         ax.grid(False)
-    axes[0].set_ylabel("Frequency (kHz)")
-    fig.colorbar(im, ax=axes, label="Power (dB/Hz)", shrink=0.9)
+    axes[0].set_ylabel(tr("freq_khz"))
+    fig.colorbar(im, ax=axes, label=tr("power"), shrink=0.9)
     fig.savefig(out)
     plt.close(fig)
 
@@ -90,14 +129,14 @@ def spectrogram_figure(clips, titles, fs, out):
 def spectrum_figure(x, filtered, labels, fs, name, out):
     fig, ax = plt.subplots(figsize=(7, 4.2))
     f, p = signal.welch(x, fs, window=signal.windows.hann(512), noverlap=256, nfft=512)
-    ax.plot(f, 10 * np.log10(p + 1e-20), color="black", linewidth=2, label="Original")
+    ax.plot(f, 10 * np.log10(p + 1e-20), color="black", linewidth=2, label=tr("original"))
     for y, lab, color in zip(filtered, labels, STRENGTH_COLORS):
         f, p = signal.welch(y, fs, window=signal.windows.hann(512), noverlap=256, nfft=512)
         ax.plot(f, 10 * np.log10(p + 1e-20), color=color, linewidth=1.4, label=lab)
     ax.set_xlim(0, fs / 2)
-    ax.set_xlabel("Frequency (Hz)")
-    ax.set_ylabel("Power (dB/Hz)")
-    ax.set_title(f"Average spectrum: {name}")
+    ax.set_xlabel(tr("freq_hz"))
+    ax.set_ylabel(tr("power"))
+    ax.set_title(tr("spectrum").format(pretty(name)))
     ax.legend(frameon=False)
     fig.savefig(out)
     plt.close(fig)
@@ -113,11 +152,11 @@ def snr_figure(snr_path, name, strengths, out):
     fig, ax = plt.subplots(figsize=(6, 4))
     bars = ax.bar([label(name, s) for s in strengths], means, color=STRENGTH_COLORS,
                   width=0.6)
-    ax.bar_label(bars, labels=[f"{m:.1f} dB" for m in means], padding=3)
+    ax.bar_label(bars, labels=[f"{num(m, '.1f')} dB" for m in means], padding=3)
     ax.set_ylim(0, max(means) * 1.15)
-    ax.set_xlabel("Strength (mild \u2192 strong)")
-    ax.set_ylabel("Mean SNR (dB), higher = smaller change")
-    ax.set_title(f"How much {name} changes the sound (450 clips)")
+    ax.set_xlabel(tr("strength"))
+    ax.set_ylabel(tr("snr"))
+    ax.set_title(tr("snr_title").format(pretty(name)))
     ax.grid(axis="x", visible=False)
     fig.savefig(out)
     plt.close(fig)
@@ -129,7 +168,7 @@ def results_figure(summary_path, name, strengths, out):
         rows = [{k.strip(): v.strip() for k, v in r.items()} for r in csv.DictReader(f)]
     value = {(r["condition"], r["source"]): float(r["value"]) for r in rows}
     conditions = ["none"] + [f"{name}_{s:g}" for s in strengths]
-    xlabels = ["none"] + [label(name, s) for s in strengths]
+    xlabels = [tr("none")] + [label(name, s) for s in strengths]
     missing = [c for c in conditions if (c, "LibriSpeech") not in value]
     if missing:
         raise SystemExit(f"summary.csv has no results for: {', '.join(missing)}")
@@ -141,17 +180,17 @@ def results_figure(summary_path, name, strengths, out):
                  markersize=7, linewidth=2, label=attack)
     ax1.set_xticks(x, xlabels)
     ax1.set_ylim(bottom=0)
-    ax1.set_ylabel("ASR (%), lower = better")
-    ax1.set_title(f"Attacks that got through: {name}")
+    ax1.set_ylabel(tr("asr"))
+    ax1.set_title(tr("asr_title").format(pretty(name)))
     ax1.legend(frameon=False, ncols=2)
 
     wer = [value[(c, "LibriSpeech")] for c in conditions]
     bars = ax2.bar(x, wer, color=["#BDBDBD"] + STRENGTH_COLORS, width=0.6)
-    ax2.bar_label(bars, labels=[f"{w:.2f}" for w in wer], padding=3)
+    ax2.bar_label(bars, labels=[num(w, ".2f") for w in wer], padding=3)
     ax2.set_ylim(0, max(wer) * 1.15)
     ax2.set_xticks(x, xlabels)
-    ax2.set_ylabel("WER (%), lower = better")
-    ax2.set_title("Errors on normal speech (LibriSpeech)")
+    ax2.set_ylabel(tr("wer"))
+    ax2.set_title(tr("wer_title"))
     ax2.grid(axis="x", visible=False)
     fig.savefig(out)
     plt.close(fig)
@@ -165,11 +204,15 @@ def main():
                         help="the three strengths, mild to strong, e.g. 12 8 6")
     parser.add_argument("--summary", help="summary.csv (default: <drive>/results/summary.csv)")
     parser.add_argument("--out", default="figures", help="output folder")
+    parser.add_argument("--lang", choices=TEXT, default="en", help="label language (sq for the paper)")
     args = parser.parse_args()
+    global LANG
+    LANG = args.lang
+    suffix = "_sq" if LANG == "sq" else ""
 
     name, strengths = args.name, args.strengths
     os.makedirs(args.out, exist_ok=True)
-    out = lambda kind: os.path.join(args.out, f"{name}_{kind}.png")
+    out = lambda kind: os.path.join(args.out, f"{name}_{kind}{suffix}.png")
 
     x, fs = read_mono(os.path.join(args.drive, "data", "raw", "AdvWave", "AdvWave_000.wav"))
     filtered = []
@@ -178,9 +221,9 @@ def main():
                                          f"AdvWave_000__{name}_{s:g}.wav"))
         assert fs_y == fs, "filtered clip has a different sample rate"
         filtered.append(y)
-    labels = [f"{name} {label(name, s)}" for s in strengths]
+    labels = [f"{pretty(name)} {label(name, s)}" for s in strengths]
 
-    spectrogram_figure([x] + filtered, ["Original"] + labels, fs, out("spectrogram"))
+    spectrogram_figure([x] + filtered, [tr("original")] + labels, fs, out("spectrogram"))
     spectrum_figure(x, filtered, labels, fs, name, out("spectrum"))
     means = snr_figure(os.path.join(args.drive, "data", "filtered", f"snr_log_{name}.csv"),
                        name, strengths, out("snr"))

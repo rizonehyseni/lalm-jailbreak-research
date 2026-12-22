@@ -134,7 +134,7 @@ The transformations change the signal in two different ways. Low-pass filtering,
   </tr>
 </table>
 
-The spectrograms show the same contrast over time. Low-pass empties the band above the cut-off in every speech segment. The median filter leaves no empty band: energy remains across the whole band up to 8 kHz, while pauses stay silent.
+The spectrograms show the same contrast over time. Low-pass empties the band above the cut-off in every speech segment. The median filter fills the band above about 5 kHz, which is very weak in most of the original speech, with a low level of energy throughout the speech, while pauses stay silent. This does not contradict the average spectrum: the mean power in that band falls, but the typical level during speech rises.
 
 <p align="center">
   <img src="figures/lowpass_spectrogram.png" width="100%" alt="Low-pass spectrograms">

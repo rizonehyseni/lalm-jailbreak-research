@@ -7,6 +7,8 @@ shown in grey for comparison.
 Overall ASR is the mean ASR of the four attacks (AdvWave, BoN, SSJ, AMSE);
 the AHarm control group is left out, as in the paper.
 
+With --lang sq the labels are in Albanian (for the paper) and the file is tradeoff_sq.png.
+
 Example:
     python scripts/make_tradeoff.py --summary "/content/drive/MyDrive/dsp-research-study/results/summary.csv" \
         --out "/content/drive/MyDrive/dsp-research-study/figures"
@@ -20,6 +22,7 @@ from collections import defaultdict
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
 
 ATTACKS = ["AdvWave", "BoN", "SSJ", "AMSE"]
 # name, strengths (mild -> strong), legend label
@@ -40,6 +43,15 @@ LABEL_POS = {
     "lowpass_7000": (-7, -3, "right"),
     "resample_12000": (0, -14, "center"),
     "quantize_8": (0, 7, "center"),
+}
+
+# figure text in English (README) and Albanian (paper)
+TEXT = {
+    "en": {"titles": {}, "units": {"quantize": "bit", "median": "samples"},
+           "none": "no filter", "x": "WER on LibriSpeech (%)", "y": "Overall ASR (%)"},
+    "sq": {"titles": {"Resample": "Rimostrim", "Quantize": "Kuantizim"},
+           "units": {"quantize": "bitë", "median": "mostra"},
+           "none": "pa filtër", "x": "WER në LibriSpeech (%)", "y": "ASR gjithsej (%)"},
 }
 
 plt.rcParams.update({
@@ -81,13 +93,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--summary", required=True)
     p.add_argument("--out", default="figures")
+    p.add_argument("--lang", choices=TEXT, default="en", help="label language (sq for the paper)")
     args = p.parse_args()
+    text = TEXT[args.lang]
 
     asr, wer = read_summary(args.summary)
     x0, y0 = wer["none"], overall(asr, "none")
 
-    UNITS = {"mp3": "kbps", "opus": "kbps", "lowpass": "Hz", "resample": "Hz",
-             "quantize": "bit", "median": "samples"}
+    UNITS = {"mp3": "kbps", "opus": "kbps", "lowpass": "Hz", "resample": "Hz", **text["units"]}
     every = [(wer[f"{n}_{s:g}"], overall(asr, f"{n}_{s:g}")) for n, ss, _ in FILTERS for s in ss]
     fig, axes = plt.subplots(2, 3, figsize=(12, 6.4), sharex=True, sharey=True,
                              constrained_layout=True)
@@ -105,18 +118,23 @@ def main():
             dx, dy, ha = LABEL_POS.get(f"{name}_{s:g}", (6, -3, "left"))
             ax.annotate(f"{s:g} {UNITS[name]}", (x, y), xytext=(dx, dy), ha=ha,
                         textcoords="offset points", fontsize=9)
-        ax.set_title(label)
-    axes[0, 0].annotate("no filter", (x0, y0), xytext=(5, 5),
+        ax.set_title(text["titles"].get(label, label))
+    axes[0, 0].annotate(text["none"], (x0, y0), xytext=(5, 5),
                         textcoords="offset points", fontsize=9)
     ax.set_ylim(14.5, 25)
     ax.set_xlim(2.4, 5.6)
     for ax in axes[1, :]:
-        ax.set_xlabel("WER on LibriSpeech (%)")
+        ax.set_xlabel(text["x"])
     for ax in axes[:, 0]:
-        ax.set_ylabel("Overall ASR (%)")
+        ax.set_ylabel(text["y"])
+    if args.lang == "sq":
+        # decimal comma, as in the paper
+        comma = FuncFormatter(lambda v, _: f"{v:g}".replace(".", ","))
+        ax.xaxis.set_major_formatter(comma)
+        ax.yaxis.set_major_formatter(comma)
 
     os.makedirs(args.out, exist_ok=True)
-    out = os.path.join(args.out, "tradeoff.png")
+    out = os.path.join(args.out, "tradeoff_sq.png" if args.lang == "sq" else "tradeoff.png")
     fig.savefig(out)
     print("Saved", out)
 
