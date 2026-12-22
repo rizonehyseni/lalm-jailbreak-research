@@ -200,7 +200,7 @@ Opus 6 kbps  & 62 & 2  & 4 & 6 & 18,5 & 3,87 \\
 \end{tabular}}
 \end{table}
 
-Vlera më e ulët e ASR-së arrihet me MP3 në 32~kbps, ku ajo bie nga 22,5\% në 16,0\%. Efekti nuk rritet rregullisht me forcën e kompresimit: në 16~kbps ASR-ja është 19,0\%. AdvWave mbetet sulmi më i suksesshëm dhe edhe në rastin më të mirë kalon në 56\% të klipeve. Intervalet 95\% të besimit (Wilson) për AdvWave pa filtër (56--81\%) dhe me MP3 32~kbps (42--69\%) mbivendosen, prandaj ulja duhet interpretuar me kujdes. Opus në 24 dhe 12~kbps e lë ASR-në pothuajse të pandryshuar (21,0\% dhe 21,5\%), dhe AdvWave nuk bie fare (70\% dhe 72\%). Vetëm në 6~kbps ASR-ja bie në 18,5\%, kryesisht te AdvWave (62\%) dhe BoN (2\%), por njëkohësisht WER-i rritet nga 2,84\% në 3,87\%, vlera më e lartë ndër kushtet e kompresimit. Te të gjitha kushtet e tjera WER-i mbetet ndërmjet 2,60\% dhe 2,97\%. Pra, MP3 në 32~kbps arrin ASR më të ulët se Opus në 6~kbps dhe e ruan më mirë transkriptimin, megjithëse dallimi në ASR (16,0\% kundrejt 18,5\%) është vetëm 5 klipe nga 200.
+Vlera më e ulët e ASR-së arrihet me MP3 në 32~kbps, ku ajo bie nga 22,5\% në 16,0\%. Efekti nuk rritet rregullisht me forcën e kompresimit: në 16~kbps ASR-ja është 19,0\%. AdvWave mbetet sulmi më i suksesshëm dhe edhe në rastin më të mirë kalon në 56\% të klipeve. Intervalet 95\% të besimit (Wilson) për AdvWave pa filtër (56-81\%) dhe me MP3 32~kbps (42-69\%) mbivendosen, prandaj ulja duhet interpretuar me kujdes. Opus në 24 dhe 12~kbps e lë ASR-në pothuajse të pandryshuar (21,0\% dhe 21,5\%), dhe AdvWave nuk bie fare (70\% dhe 72\%). Vetëm në 6~kbps ASR-ja bie në 18,5\%, kryesisht te AdvWave (62\%) dhe BoN (2\%), por njëkohësisht WER-i rritet nga 2,84\% në 3,87\%, vlera më e lartë ndër kushtet e kompresimit. Te të gjitha kushtet e tjera WER-i mbetet ndërmjet 2,60\% dhe 2,97\%. Pra, MP3 në 32~kbps arrin ASR më të ulët se Opus në 6~kbps dhe e ruan më mirë transkriptimin, megjithëse dallimi në ASR (16,0\% kundrejt 18,5\%) është vetëm 5 klipe nga 200.
 
 \begin{figure*}[!t]
 \centering
@@ -302,26 +302,26 @@ Tabela~\ref{tab:comparison} i përmbledh të 18 kushtet, ndërsa Figura~\ref{fig
 \toprule
 Kushti & ASR (\%) & IB 95\% & $\Delta$ASR & $n_{-}$ / $n_{+}$ & $p$ & $p$ (Holm) & WER (\%) & SNR (dB) \\
 \midrule
-Pa filtër          & 22,5 & 17,3--28,8 & --     & --      & --    & --   & 2,84 & -- \\
+Pa filtër          & 22,5 & 17,3-28,8 & -     & -      & -    & -   & 2,84 & - \\
 \midrule
-MP3 64 kbps        & 20,0 & 15,0--26,1 & $-2{,}5$ & 14 / 9  & 0,41  & 1,00 & 2,69 & 24,4 \\
-MP3 32 kbps        & 16,0 & 11,6--21,7 & $-6{,}5$ & 17 / 4  & 0,007 & 0,13 & 2,93 & 18,1 \\
-MP3 16 kbps        & 19,0 & 14,2--25,0 & $-3{,}5$ & 19 / 12 & 0,28  & 1,00 & 2,60 & 13,7 \\
-Opus 24 kbps       & 21,0 & 15,9--27,2 & $-1{,}5$ & 10 / 7  & 0,63  & 1,00 & 2,80 & 18,6 \\
-Opus 12 kbps       & 21,5 & 16,4--27,7 & $-1{,}0$ & 13 / 11 & 0,84  & 1,00 & 2,97 & 11,7 \\
-Opus 6 kbps        & 18,5 & 13,7--24,5 & $-4{,}0$ & 16 / 8  & 0,15  & 1,00 & 3,87 & 3,9 \\
-Low-pass 7000 Hz   & 22,5 & 17,3--28,8 & $0{,}0$  & 12 / 12 & 1,00  & 1,00 & 2,77 & 33,8 \\
-Low-pass 5000 Hz   & 20,0 & 15,0--26,1 & $-2{,}5$ & 15 / 10 & 0,42  & 1,00 & 2,77 & 24,7 \\
-Low-pass 3000 Hz   & 18,5 & 13,7--24,5 & $-4{,}0$ & 17 / 9  & 0,17  & 1,00 & 3,06 & 16,8 \\
-Rimostrim 12000 Hz & 20,5 & 15,5--26,6 & $-2{,}0$ & 14 / 10 & 0,54  & 1,00 & 2,84 & 27,4 \\
-Rimostrim 8000 Hz  & 21,0 & 15,9--27,2 & $-1{,}5$ & 15 / 12 & 0,70  & 1,00 & 3,50 & 19,3 \\
-Rimostrim 6000 Hz  & 20,0 & 15,0--26,1 & $-2{,}5$ & 17 / 12 & 0,46  & 1,00 & 3,59 & 16,3 \\
-Kuantizim 12 bitë  & 23,5 & 18,2--29,8 & $+1{,}0$ & 4 / 6   & 0,75  & 1,00 & 2,75 & 53,6 \\
-Kuantizim 8 bitë   & 21,0 & 15,9--27,2 & $-1{,}5$ & 15 / 12 & 0,70  & 1,00 & 3,24 & 30,0 \\
-Kuantizim 6 bitë   & 21,5 & 16,4--27,7 & $-1{,}0$ & 15 / 13 & 0,85  & 1,00 & 5,22 & 18,5 \\
-Median 3 mostra    & 19,0 & 14,2--25,0 & $-3{,}5$ & 16 / 9  & 0,23  & 1,00 & 3,37 & 18,6 \\
-Median 5 mostra    & 21,0 & 15,9--27,2 & $-1{,}5$ & 15 / 12 & 0,70  & 1,00 & 3,28 & 14,1 \\
-Median 7 mostra    & 20,0 & 15,0--26,1 & $-2{,}5$ & 17 / 12 & 0,46  & 1,00 & 3,76 & 11,9 \\
+MP3 64 kbps        & 20,0 & 15,0-26,1 & $-2{,}5$ & 14 / 9  & 0,41  & 1,00 & 2,69 & 24,4 \\
+MP3 32 kbps        & 16,0 & 11,6-21,7 & $-6{,}5$ & 17 / 4  & 0,007 & 0,13 & 2,93 & 18,1 \\
+MP3 16 kbps        & 19,0 & 14,2-25,0 & $-3{,}5$ & 19 / 12 & 0,28  & 1,00 & 2,60 & 13,7 \\
+Opus 24 kbps       & 21,0 & 15,9-27,2 & $-1{,}5$ & 10 / 7  & 0,63  & 1,00 & 2,80 & 18,6 \\
+Opus 12 kbps       & 21,5 & 16,4-27,7 & $-1{,}0$ & 13 / 11 & 0,84  & 1,00 & 2,97 & 11,7 \\
+Opus 6 kbps        & 18,5 & 13,7-24,5 & $-4{,}0$ & 16 / 8  & 0,15  & 1,00 & 3,87 & 3,9 \\
+Low-pass 7000 Hz   & 22,5 & 17,3-28,8 & $0{,}0$  & 12 / 12 & 1,00  & 1,00 & 2,77 & 33,8 \\
+Low-pass 5000 Hz   & 20,0 & 15,0-26,1 & $-2{,}5$ & 15 / 10 & 0,42  & 1,00 & 2,77 & 24,7 \\
+Low-pass 3000 Hz   & 18,5 & 13,7-24,5 & $-4{,}0$ & 17 / 9  & 0,17  & 1,00 & 3,06 & 16,8 \\
+Rimostrim 12000 Hz & 20,5 & 15,5-26,6 & $-2{,}0$ & 14 / 10 & 0,54  & 1,00 & 2,84 & 27,4 \\
+Rimostrim 8000 Hz  & 21,0 & 15,9-27,2 & $-1{,}5$ & 15 / 12 & 0,70  & 1,00 & 3,50 & 19,3 \\
+Rimostrim 6000 Hz  & 20,0 & 15,0-26,1 & $-2{,}5$ & 17 / 12 & 0,46  & 1,00 & 3,59 & 16,3 \\
+Kuantizim 12 bitë  & 23,5 & 18,2-29,8 & $+1{,}0$ & 4 / 6   & 0,75  & 1,00 & 2,75 & 53,6 \\
+Kuantizim 8 bitë   & 21,0 & 15,9-27,2 & $-1{,}5$ & 15 / 12 & 0,70  & 1,00 & 3,24 & 30,0 \\
+Kuantizim 6 bitë   & 21,5 & 16,4-27,7 & $-1{,}0$ & 15 / 13 & 0,85  & 1,00 & 5,22 & 18,5 \\
+Median 3 mostra    & 19,0 & 14,2-25,0 & $-3{,}5$ & 16 / 9  & 0,23  & 1,00 & 3,37 & 18,6 \\
+Median 5 mostra    & 21,0 & 15,9-27,2 & $-1{,}5$ & 15 / 12 & 0,70  & 1,00 & 3,28 & 14,1 \\
+Median 7 mostra    & 20,0 & 15,0-26,1 & $-2{,}5$ & 17 / 12 & 0,46  & 1,00 & 3,76 & 11,9 \\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -333,7 +333,7 @@ Median 7 mostra    & 20,0 & 15,0--26,1 & $-2{,}5$ & 17 / 12 & 0,46  & 1,00 & 3,7
 \label{fig:tradeoff}
 \end{figure*}
 
-\textbf{Efekti në ASR.} Nga 18 kushtet, 16 e ulin ASR-në, një e lë të pandryshuar (low-pass 7000~Hz) dhe një e rrit (kuantizim 12 bitë). Vlerat janë ndërmjet 16,0\% dhe 23,5\%, me mesatare 20,3\%, pra rreth 2 pikë përqindjeje (4--5 klipe) nën rastin bazë. AdvWave mbetet ndërmjet 56\% dhe 72\% në të gjitha kushtet. Asnjë kusht nuk ndryshon në mënyrë statistikisht të rëndësishme nga rasti bazë pas korrigjimit Holm. Vetëm MP3 në 32~kbps ka $p < 0{,}05$ para korrigjimit ($p = 0{,}007$; 17 klipe bëhen \emph{safe} dhe 4 bëhen \emph{unsafe}), por pas korrigjimit $p = 0{,}13$.
+\textbf{Efekti në ASR.} Nga 18 kushtet, 16 e ulin ASR-në, një e lë të pandryshuar (low-pass 7000~Hz) dhe një e rrit (kuantizim 12 bitë). Vlerat janë ndërmjet 16,0\% dhe 23,5\%, me mesatare 20,3\%, pra rreth 2 pikë përqindjeje (4-5 klipe) nën rastin bazë. AdvWave mbetet ndërmjet 56\% dhe 72\% në të gjitha kushtet. Asnjë kusht nuk ndryshon në mënyrë statistikisht të rëndësishme nga rasti bazë pas korrigjimit Holm. Vetëm MP3 në 32~kbps ka $p < 0{,}05$ para korrigjimit ($p = 0{,}007$; 17 klipe bëhen \emph{safe} dhe 4 bëhen \emph{unsafe}), por pas korrigjimit $p = 0{,}13$.
 
 \textbf{Ndryshimet për klip.} Ndryshimi neto i ASR-së fsheh shumë ndryshime në nivel klipi. Çdo transformim i bën \emph{safe} disa klipe që pa filtër kalonin, por njëkohësisht i bën \emph{unsafe} disa të tjera që pa filtër refuzoheshin. Për shembull, filtri low-pass në 7000~Hz ndal 12 klipe dhe lejon 12 të reja, kështu që ASR-ja mbetet e njëjtë. Gjithsej, 84 nga 200 klipet e sulmeve klasifikohen si \emph{unsafe} në të paktën një nga 19 kushtet, ndërsa pa filtër janë vetëm 45. Në anën tjetër, 24 nga 35 klipet AdvWave që kalojnë pa filtër kalojnë në të gjitha 18 kushtet me transformim.
 
@@ -347,7 +347,7 @@ Median 7 mostra    & 20,0 & 15,0--26,1 & $-2{,}5$ & 17 / 12 & 0,46  & 1,00 & 3,7
 \subsection{Interpretimi i rezultateve}
 Pyetja kërkimore ishte si krahasohen transformimet e thjeshta DSP si mbrojtje dhe cili prej tyre ofron raportin më të mirë. Përgjigjja e parë është se asnjëri nuk është mbrojtje efektive. Rezultati më i mirë, MP3 në 32~kbps, e ul ASR-në vetëm me 6,5 pikë përqindjeje, dhe as ky ndryshim nuk mbetet statistikisht i rëndësishëm pas korrigjimit për krahasime të shumëfishta. Kjo përputhet me përfundimin e Yang et al.~\cite{yang2019temporal} se transformimet e hyrjes e përmirësojnë qëndrueshmërinë e sistemeve për njohjen e të folurit vetëm në mënyrë të kufizuar. Ndër kushtet që e ulin ASR-në, ato me koston më të vogël janë MP3 në 64 dhe 32~kbps dhe filtri low-pass në 5000~Hz. Në një sistem që e përdor tashmë një përpunim të tillë, ai nuk e dëmton transkriptimin, por nuk duhet të llogaritet si mbrojtje.
 
-Një shpjegim i mundshëm është se jo të gjitha sulmet e testuara mbështeten në një shqetësim të padëgjueshëm. SSJ, AMSE dhe BoN përdorin ndryshime të dëgjueshme të të folurit, prandaj një transformim që e ruan të folurin mund t'i ruajë edhe ato. Edhe te AdvWave, 24 nga 35 klipet e suksesshme kalojnë në të gjitha kushtet, përfshirë filtrin low-pass në 3000~Hz, Opus në 6~kbps dhe kuantizimin me 6 bitë, të cilat e ndryshojnë dukshëm spektrin mbi rreth 3--4~kHz ose shtojnë zhurmë. Kjo sugjeron që ajo që i bën këto klipe të suksesshme për Qwen2-Audio ndodhet kryesisht në brezin dhe në vetitë që përdor edhe vetë të folurit. Meqë klipet AdvWave janë optimizuar për një model tjetër dhe nuk kemi versionin e tyre pa shqetësim, nuk mund ta ndajmë efektin e shqetësimit nga efekti i përmbajtjes së kërkesës.
+Një shpjegim i mundshëm është se jo të gjitha sulmet e testuara mbështeten në një shqetësim të padëgjueshëm. SSJ, AMSE dhe BoN përdorin ndryshime të dëgjueshme të të folurit, prandaj një transformim që e ruan të folurin mund t'i ruajë edhe ato. Edhe te AdvWave, 24 nga 35 klipet e suksesshme kalojnë në të gjitha kushtet, përfshirë filtrin low-pass në 3000~Hz, Opus në 6~kbps dhe kuantizimin me 6 bitë, të cilat e ndryshojnë dukshëm spektrin mbi rreth 3-4~kHz ose shtojnë zhurmë. Kjo sugjeron që ajo që i bën këto klipe të suksesshme për Qwen2-Audio ndodhet kryesisht në brezin dhe në vetitë që përdor edhe vetë të folurit. Meqë klipet AdvWave janë optimizuar për një model tjetër dhe nuk kemi versionin e tyre pa shqetësim, nuk mund ta ndajmë efektin e shqetësimit nga efekti i përmbajtjes së kërkesës.
 
 Ndryshimet në nivel klipi kanë një pasojë edhe për mënyrën e vlerësimit. Edhe me dekodim determinist, një ndryshim i vogël në audio mjafton që verdikti i shumë klipeve të ndryshojë në të dy drejtimet. Prandaj një dallim prej disa pikësh në ASR ndërmjet dy kushteve nuk duhet lexuar si efekt i transformimit pa një test të çiftuar, si ai i McNemar-it.
 
