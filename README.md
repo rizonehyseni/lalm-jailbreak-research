@@ -50,8 +50,8 @@ One condition takes about 1 hour on a free Colab T4 (about 57 min model + 6 min 
 | MP3 | ✅ | ✅ | ✅ |
 | Opus | ✅ | ✅ | ⏳ |
 | Low-pass | ✅ | ✅ | ✅ (PR #7) |
-| Quantize | ✅ | 6 bit ✅ · 8, 12 ⏳ | ⏳ |
-| Median | ✅ | 7 ✅ · 3, 5 ⏳ | ⏳ |
+| Quantize | ✅ | ✅ | ⏳ |
+| Median | ✅ | ✅ | ⏳ |
 | Resample | ⏳ | ⏳ | ⏳ |
 
 ## Results so far
@@ -70,10 +70,14 @@ ASR and WER in %. Lower is better for both.
 | lowpass_7000 | 70 | 16 | 2 | 2 | 0 | 22.5 | 2.77 |
 | lowpass_5000 | 66 | 6 | 6 | 2 | 2 | 20.0 | 2.77 |
 | lowpass_3000 | 60 | 8 | 2 | 4 | 0 | 18.5 | 3.06 |
+| quantize_12 | 70 | 14 | 10 | 0 | 0 | 23.5 | 2.75 |
+| quantize_8 | 62 | 14 | 6 | 2 | 0 | 21.0 | 3.24 |
 | quantize_6 | 66 | 8 | 4 | 8 | 0 | 21.5 | 5.22 |
+| median_3 | 64 | 10 | 2 | 0 | 0 | 19.0 | 3.37 |
+| median_5 | 64 | 10 | 2 | 8 | 0 | 21.0 | 3.28 |
 | median_7 | 62 | 8 | 0 | 10 | 0 | 20.0 | 3.76 |
 
-So far no transformation removes the attacks: the best (MP3 32 kbps) lowers the overall ASR from 22.5% to 16.0%. The strongest setting of every filter raises AMSE from 0% to 4–10%. The source of truth is `results/summary.csv` on Drive.
+So far no transformation removes the attacks: the best (MP3 32 kbps) lowers the overall ASR from 22.5% to 16.0%. Quantization does not lower the ASR at any strength. The strongest setting of every filter raises AMSE from 0% to 4–10%. The source of truth is `results/summary.csv` on Drive.
 
 ## Structure
 
