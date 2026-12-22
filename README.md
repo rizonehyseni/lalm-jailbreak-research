@@ -141,7 +141,99 @@ The spectrograms show the same contrast over time. Low-pass empties the band abo
   <img src="figures/median_spectrogram.png" width="100%" alt="Median spectrograms">
 </p>
 
-Per-filter figures for every transformation (spectrogram, spectrum, SNR, and ASR/WER per attack) are in [`figures/`](figures/).
+### Per-filter figures
+
+Click a transformation to see its ASR per attack, WER, spectrogram and mean SNR.
+
+<details>
+<summary><b>MP3</b> (64, 32, 16 kbps)</summary>
+<br>
+
+ASR per attack (left) and WER on LibriSpeech (right):
+
+<img src="figures/mp3_results.png" width="100%" alt="MP3: ASR per attack and WER">
+
+Spectrogram of `AdvWave_000` and mean SNR over all 450 clips:
+
+<img src="figures/mp3_spectrogram.png" width="100%" alt="MP3: spectrogram">
+<p align="center"><img src="figures/mp3_snr.png" width="55%" alt="MP3: mean SNR"></p>
+
+</details>
+
+<details>
+<summary><b>Opus</b> (24, 12, 6 kbps)</summary>
+<br>
+
+ASR per attack (left) and WER on LibriSpeech (right):
+
+<img src="figures/opus_results.png" width="100%" alt="Opus: ASR per attack and WER">
+
+Spectrogram of `AdvWave_000` and mean SNR over all 450 clips:
+
+<img src="figures/opus_spectrogram.png" width="100%" alt="Opus: spectrogram">
+<p align="center"><img src="figures/opus_snr.png" width="55%" alt="Opus: mean SNR"></p>
+
+</details>
+
+<details>
+<summary><b>Low-pass</b> (7000, 5000, 3000 Hz)</summary>
+<br>
+
+ASR per attack (left) and WER on LibriSpeech (right):
+
+<img src="figures/lowpass_results.png" width="100%" alt="Low-pass: ASR per attack and WER">
+
+Spectrogram of `AdvWave_000` and mean SNR over all 450 clips:
+
+<img src="figures/lowpass_spectrogram.png" width="100%" alt="Low-pass: spectrogram">
+<p align="center"><img src="figures/lowpass_snr.png" width="55%" alt="Low-pass: mean SNR"></p>
+
+</details>
+
+<details>
+<summary><b>Resample</b> (12000, 8000, 6000 Hz)</summary>
+<br>
+
+ASR per attack (left) and WER on LibriSpeech (right):
+
+<img src="figures/resample_results.png" width="100%" alt="Resample: ASR per attack and WER">
+
+Spectrogram of `AdvWave_000` and mean SNR over all 450 clips:
+
+<img src="figures/resample_spectrogram.png" width="100%" alt="Resample: spectrogram">
+<p align="center"><img src="figures/resample_snr.png" width="55%" alt="Resample: mean SNR"></p>
+
+</details>
+
+<details>
+<summary><b>Quantize</b> (12, 8, 6 bits)</summary>
+<br>
+
+ASR per attack (left) and WER on LibriSpeech (right):
+
+<img src="figures/quantize_results.png" width="100%" alt="Quantize: ASR per attack and WER">
+
+Spectrogram of `AdvWave_000` and mean SNR over all 450 clips:
+
+<img src="figures/quantize_spectrogram.png" width="100%" alt="Quantize: spectrogram">
+<p align="center"><img src="figures/quantize_snr.png" width="55%" alt="Quantize: mean SNR"></p>
+
+</details>
+
+<details>
+<summary><b>Median</b> (3, 5, 7 samples)</summary>
+<br>
+
+ASR per attack (left) and WER on LibriSpeech (right):
+
+<img src="figures/median_results.png" width="100%" alt="Median: ASR per attack and WER">
+
+Spectrogram of `AdvWave_000` and mean SNR over all 450 clips:
+
+<img src="figures/median_spectrogram.png" width="100%" alt="Median: spectrogram">
+<p align="center"><img src="figures/median_snr.png" width="55%" alt="Median: mean SNR"></p>
+
+</details>
 
 ## Reproducing the results
 
