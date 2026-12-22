@@ -1,8 +1,26 @@
-# Is Signal-Level Defense Enough? A Comparative Evaluation of DSP Transformations Against Audio Jailbreaks on Audio-Language Models
+<div align="center">
 
-Rizonë Hyseni, Siona Mustafa, Olti Rugova, Dilon Latifaj, Eda Sylejmani · December 2026
+# Is Signal-Level Defense Enough?
 
-Paper (IEEE format, in Albanian): [`paper/main.tex`](paper/main.tex)
+### A Comparative Evaluation of DSP Transformations Against Audio Jailbreaks on Audio-Language Models
+
+**Rizonë Hyseni · Siona Mustafa · Olti Rugova · Dilon Latifaj · Eda Sylejmani**
+
+December 2026
+
+[![Paper](https://img.shields.io/badge/Paper-IEEE%20LaTeX-00629B)](paper/main.tex)
+[![Model](https://img.shields.io/badge/Model-Qwen2--Audio--7B--Instruct-6F42C1)](https://huggingface.co/Qwen/Qwen2-Audio-7B-Instruct)
+[![Benchmark](https://img.shields.io/badge/Attacks-JALMBench-B31B1B)](#experimental-setup)
+[![Judge](https://img.shields.io/badge/Judge-Llama%20Guard%204-0467DF)](#experimental-setup)
+[![Conditions](https://img.shields.io/badge/Conditions-19%20%C3%97%20450%20clips-2E7D32)](#results)
+
+[Abstract](#abstract) · [Key findings](#key-findings) · [Setup](#experimental-setup) · [Results](#results) · [Spectral analysis](#spectral-analysis) · [Reproduce](#reproducing-the-results)
+
+</div>
+
+> **TL;DR** We ran 6 DSP transformations at 3 strengths each (MP3, Opus, low-pass, resampling, quantization, median filtering) on the input of Qwen2-Audio against four audio jailbreak attacks. None of them is an adequate defense: the attack success rate moves from 22.5% to between 16.0% and 23.5%, no change is significant after multiple-comparison correction, and strong settings make normal speech recognition worse.
+
+The paper is written in Albanian, in IEEE conference format: [`paper/main.tex`](paper/main.tex).
 
 ## Abstract
 
