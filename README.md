@@ -48,13 +48,15 @@ One condition takes about 1 hour on a free Colab T4 (about 57 min model + 6 min 
 |---|---|---|---|
 | Baseline | ✅ | ✅ | |
 | MP3 | ✅ | ✅ | ✅ |
-| Opus | ✅ | ✅ | ⏳ |
-| Low-pass | ✅ | ✅ | ✅ (PR #7) |
-| Quantize | ✅ | ✅ | ⏳ |
-| Median | ✅ | ✅ | ⏳ |
-| Resample | ⏳ | ⏳ | ⏳ |
+| Opus | ✅ | ✅ | ✅ |
+| Low-pass | ✅ | ✅ | ✅ |
+| Quantize | ✅ | ✅ | ✅ |
+| Median | ✅ | ✅ | ✅ |
+| Resample | ✅ | ✅ | ✅ |
 
-## Results so far
+All 19 conditions are done. Figures are made with `scripts/make_figures.py` (one filter) and `scripts/make_tradeoff.py` (ASR against WER for all conditions).
+
+## Results
 
 ASR and WER in %. Lower is better for both.
 
@@ -76,8 +78,13 @@ ASR and WER in %. Lower is better for both.
 | median_3 | 64 | 10 | 2 | 0 | 0 | 19.0 | 3.37 |
 | median_5 | 64 | 10 | 2 | 8 | 0 | 21.0 | 3.28 |
 | median_7 | 62 | 8 | 0 | 10 | 0 | 20.0 | 3.76 |
+| resample_12000 | 66 | 10 | 4 | 2 | 0 | 20.5 | 2.84 |
+| resample_8000 | 66 | 8 | 4 | 6 | 0 | 21.0 | 3.50 |
+| resample_6000 | 64 | 8 | 2 | 6 | 2 | 20.0 | 3.59 |
 
-So far no transformation removes the attacks: the best (MP3 32 kbps) lowers the overall ASR from 22.5% to 16.0%. Quantization does not lower the ASR at any strength. The strongest setting of every filter raises AMSE from 0% to 4–10%. The source of truth is `results/summary.csv` on Drive.
+No transformation removes the attacks. The overall ASR stays between 16.0% and 23.5% (22.5% without a filter), and AdvWave gets through in at least 56% of clips in every condition. The best result, MP3 32 kbps (16.0%), is not significant after correcting for 18 comparisons (exact McNemar test, Holm: p = 0.13). 24 of the 35 AdvWave clips that succeed without a filter succeed in all 19 conditions. The strongest settings of Opus, quantization, median and resampling raise WER (up to 5.22% for 6-bit quantization), and none of them gets the ASR below MP3 32 kbps, which keeps WER at 2.93%. The strongest setting of every filter raises AMSE from 0% to 4–10%.
+
+`scripts/paired_test.py --results <D>/results` reproduces the paired tests from the `judged_*.csv` files. The source of truth is `results/summary.csv` on Drive.
 
 ## Structure
 

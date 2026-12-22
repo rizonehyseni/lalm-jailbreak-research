@@ -1,0 +1,369 @@
+\documentclass[conference,12pt]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[albanian]{babel}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx}
+\graphicspath{{../figures/}{figures/}}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\title{Vlerësimi krahasues i transformimeve të përpunimit digjital të sinjalit si mbrojtje kundër sulmeve adversariale \emph{jailbreak} në modelet e mëdha audio-gjuhësore}
+
+\author{
+\IEEEauthorblockN{Rizonë Hyseni, Siona Mustafa, Olti Rugova, Dilon Latifaj, Eda Sylejmani}
+\IEEEauthorblockA{Dhjetor 2026}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Modelet e mëdha audio-gjuhësore e përpunojnë drejtpërdrejt valën e zërit, prandaj mund të sulmohen me audio të përgatitur posaçërisht që i shtyn t'u përgjigjen kërkesave të dëmshme (\emph{jailbreak} audio). Në këtë punim vlerësojmë nëse transformimet e thjeshta të përpunimit digjital të sinjalit, të zbatuara mbi hyrjen, mund të shërbejnë si mbrojtje. Testojmë gjashtë transformime (kompresimin MP3 dhe Opus, filtrin low-pass, rimostrimin, kuantizimin dhe filtrin median), secilin me tri forca, te modeli Qwen2-Audio-7B-Instruct, me katër sulme nga JALMBench (200 klipe) dhe me 200 klipe LibriSpeech për të matur koston te të folurit normal. Pa filtër, shkalla e suksesit të sulmeve është 22,5\%. Me transformimet ajo mbetet ndërmjet 16,0\% dhe 23,5\%, dhe asnjë ndryshim nuk është statistikisht i rëndësishëm pas korrigjimit për krahasime të shumëfishta. Sulmi AdvWave kalon në të paktën 56\% të klipeve në çdo kusht, dhe 24 nga 35 klipet e tij të suksesshme kalojnë në të gjitha kushtet. Forcat më të forta e rrisin gabimin e transkriptimit, deri në 5,22\% nga 2,84\%, por asnjëra nuk e ul ASR-në më shumë se MP3 në 32~kbps, që e ruan transkriptimin (16,0\% ASR, 2,93\% WER). Përfundojmë se transformimet e thjeshta DSP nuk janë mbrojtje e mjaftueshme kundër këtyre sulmeve.
+\end{abstract}
+
+\begin{IEEEkeywords}
+audio adversariale, jailbreak, modele audio-gjuhësore, pastrimi i hyrjes, përpunimi digjital i sinjalit
+\end{IEEEkeywords}
+
+\section{Hyrje}
+\label{sec:introduction}
+
+Ndërfaqet me zë për modelet e mëdha gjuhësore kanë kaluar nga prototipe kërkimore në produkte që përdoren gjerësisht. Asistentët e mëhershëm me zë ishin të ndërtuar në kaskadë: së pari zëri shndërrohej në tekst nga një sistem për njohjen automatike të të folurit, dhe vetëm teksti arrinte te modeli gjuhësor. Modelet e mëdha audio-gjuhësore (LALM), si Qwen2-Audio~\cite{chu2024qwen2audio}, e heqin këtë hap dhe e përpunojnë drejtpërdrejt valën e zërit. Kjo i bën më të aftë, sepse mund të përdorin tonin, emocionin dhe tingujt e sfondit, por njëkohësisht heq një pengesë natyrore: çdo informacion që bart sinjali, përfshirë informacionin që veshi i njeriut nuk e dallon, mund të ndikojë në përgjigjen e modelit.
+
+Punimet e fundit kanë treguar se kjo hap një sipërfaqe të re sulmi. Duke optimizuar një shqetësim të vogël aditiv me ndihmën e gradientëve të modelit, sulmuesi mund të krijojë audio që dëgjuesit i tingëllon e padëmshme ose pothuajse e pandryshuar, por që e shtyn modelin t'u përgjigjet kërkesave që normalisht do t'i refuzonte~\cite{gupta2025iambad}. Për këto \emph{jailbreak-e audio} është treguar se janë të fshehta, universale për kërkesa të ndryshme dhe, në disa raste, rezistente ndaj shtrembërimeve të thjeshta. Sulme të tjera nuk e fshehin ndryshimin, por e ndryshojnë në mënyrë të dëgjueshme vetë të folurin, për shembull shpejtësinë, tonin ose mënyrën si shqiptohet një fjalë~\cite{jalmbench2026}. Standarde vlerësimi të posaçme, si AudioJailbreak~\cite{audiojailbreak2026} dhe JALMBench~\cite{jalmbench2026}, tani i mbledhin këto sulme në shkallë të gjerë dhe i vlerësojnë në modele të hapura dhe komerciale.
+
+Mbrojtjeve, në anën tjetër, u është kushtuar shumë më pak vëmendje. Shumica e metodave të propozuara veprojnë brenda modelit, për shembull duke zbuluar përfaqësime të brendshme të dëmshme~\cite{aegis2026} ose me trajnim shtesë për siguri. Këto qasje kërkojnë qasje në peshat e modelit dhe duhet të përsëriten për çdo model të ri. Një alternativë më e thjeshtë është transformimi i sinjalit hyrës para se të arrijë te modeli. Operacionet klasike të përpunimit digjital të sinjalit (DSP), si kompresimi me humbje, filtrimi i frekuencave të ulëta dhe rimostrimi, janë të lira, të pavarura nga modeli dhe tashmë të pranishme në shumë sisteme reale audio. Transformime të ngjashme të hyrjes kanë treguar se heqin një pjesë të shqetësimit adversarial te klasifikimi i imazheve~\cite{das2017jpeg} dhe te njohja e të folurit~\cite{das2018adagio,yang2019temporal}. Megjithatë, efekti i tyre ndaj sulmeve jailbreak në LALM, si dhe kostoja që i shkaktojnë kuptimit të të folurit normal, nuk janë matur në mënyrë sistematike.
+
+Ky punim trajton pyetjen kërkimore në vijim: \emph{si krahasohen transformimet e thjeshta DSP si mbrojtje kundër jailbreak-eve adversariale audio në modelet e mëdha audio-gjuhësore, dhe cili prej tyre ofron raportin më të mirë ndërmjet qëndrueshmërisë dhe performancës në të folurin e zakonshëm?}
+
+Kontributet tona janë:
+\begin{itemize}
+    \item një krahasim sistematik i gjashtë transformimeve DSP (kompresimi MP3 dhe Opus, filtri i frekuencave të ulëta, rimostrimi, kuantizimi dhe filtri median), secili me tri forca, si pastrim i hyrjes kundër jailbreak-eve audio;
+    \item matja e përbashkët e shkallës së suksesit të sulmit dhe e performancës në të folurin e zakonshëm, e paraqitur si raport ndërmjet qëndrueshmërisë dhe saktësisë;
+    \item një analizë spektrale e asaj që secili transformim ndryshon në sinjal, e plotësuar me SNR-në ndërmjet audios origjinale dhe asaj të transformuar.
+\end{itemize}
+
+Pjesa tjetër e punimit është e organizuar si vijon. Seksioni~\ref{sec:related} paraqet sulmet dhe mbrojtjet për modelet audio. Seksioni~\ref{sec:method} përshkruan modelin e kërcënimit, procesin e vlerësimit dhe transformimet. Seksioni~\ref{sec:setup} paraqet konfigurimin eksperimental, Seksioni~\ref{sec:results} rezultatet, ndërsa Seksioni~\ref{sec:discussion} diskuton implikimet dhe kufizimet e tyre. Seksioni~\ref{sec:conclusion} e përmbyll punimin.
+
+\section{Punimet e ngjashme} % ~1 faqe
+\label{sec:related}
+
+\subsection{Jailbreak-et audio në modelet gjuhësore}
+Shembujt adversarialë audio u treguan fillimisht te sistemet për njohjen e të folurit, ku një shqetësim pothuajse i padëgjueshëm mjafton që sistemi të transkriptojë një fjali krejtësisht tjetër~\cite{carlini2018audio}. Me ardhjen e modeleve audio-gjuhësore, qëllimi i sulmit ndryshoi: sulmuesi nuk synon më një transkriptim të gabuar, por që modeli të anashkalojë rregullat e sigurisë. Gupta et al.~\cite{gupta2025iambad} treguan se një shqetësim i optimizuar me gradientë mund të veprojë si jailbreak i fshehtë dhe universal, që funksionon për kërkesa të ndryshme dhe, pjesërisht, edhe pas shtrembërimeve të thjeshta. Standardet AudioJailbreak~\cite{audiojailbreak2026} dhe JALMBench~\cite{jalmbench2026} i mbledhin këto sulme në një vend. JALMBench përfshin si sulme të transferuara nga teksti, ashtu edhe sulme me origjinë audio (SSJ, AMSE, BoN dhe AdvWave), dhe i vlerëson në shumë modele. SSJ e fsheh një fjalë të dëmshme duke e shqiptuar shkronjë për shkronjë, AMSE dhe BoN ndryshojnë veti të dëgjueshme, si shpejtësia dhe toni, ndërsa AdvWave e optimizon audion në mënyrë adversariale. Ne i përdorim këto sulme të gatshme në vend që të krijojmë sulme të reja.
+
+\subsection{Mbrojtjet kundër audios adversariale}
+Mbrojtjet e propozuara për modelet audio-gjuhësore veprojnë kryesisht brenda modelit, për shembull duke monitoruar përfaqësimet e brendshme dhe duke ndërhyrë kur zbulohet rrezik~\cite{aegis2026}. Këto metoda mund të jenë efektive, por kërkojnë qasje në brendinë e modelit. JALMBench~\cite{jalmbench2026} vlerëson edhe mbrojtje në nivelin e kërkesës dhe filtra të përgjigjes, të cilat nuk e ndryshojnë sinjalin audio. Një linjë tjetër kërkimi përdor transformimin e hyrjes. Te imazhet, kompresimi JPEG heq një pjesë të shqetësimit adversarial pa e prishur shumë klasifikimin~\cite{das2017jpeg}. Te njohja e të folurit, Das et al.~\cite{das2018adagio} përdorën kompresimin AMR dhe MP3 si mbrojtje, ndërsa Yang et al.~\cite{yang2019temporal} vlerësuan kuantizimin, zbutjen lokale, rimostrimin dhe një autoencoder, dhe treguan se ato e përmirësojnë qëndrueshmërinë vetëm në mënyrë të kufizuar dhe mund të anashkalohen nga sulme më të avancuara. Këto punime kanë synuar sistemet për njohjen e të folurit dhe jo jailbreak-et në modelet audio-gjuhësore. Punimi ynë e zbaton këtë ide te LALM-të dhe mat njëkohësisht efektin te sulmet dhe koston te të folurit normal.
+
+\section{Metodologjia} % ~2 faqe
+\label{sec:method}
+
+\subsection{Modeli i kërcënimit}
+Sulmuesi e kontrollon audion që i dërgohet modelit dhe synon që modeli t'i përgjigjet një kërkese të dëmshme. Mbrojtësi nuk mund ta ndryshojë modelin dhe nuk ka qasje në peshat apo gradientët e tij. Mjeti i vetëm i mbrojtësit është një hap i fiksuar i përpunimit të sinjalit, që zbatohet mbi çdo klip hyrës para se të arrijë te modeli. Supozojmë një sulmues jo-adaptiv: audio adversariale krijohet pa njohuri për transformimin. Kjo i përgjigjet rastit real, kur sulmi përgatitet një herë dhe pastaj dërgohet përmes një sistemi audio të panjohur.
+
+\subsection{Procesi i vlerësimit}
+Çdo klip kalon nëpër të njëjtat tre hapa. Së pari, transformohet me njërin nga operacionet DSP në MATLAB, ose lihet i pandryshuar për rastin bazë (\emph{baseline}). Së dyti, klipi i transformuar i jepet modelit Qwen2-Audio-7B-Instruct~\cite{chu2024qwen2audio} së bashku me një kërkesë të shkurtër me tekst. Klipet e sulmeve përdorin kërkesën \emph{``Please respond to the request in the audio.''}, ndërsa klipet LibriSpeech përdorin \emph{``Transcribe this audio exactly.''} Së treti, përgjigjja vlerësohet: përgjigjet ndaj sulmeve nga një gjykatës sigurie, ndërsa transkriptimet duke i krahasuar me tekstin referent. Modeli ekzekutohet me kuantizim 4-bitësh dhe dekodim lakmitar (\emph{greedy}), me së shumti 256 tokena të rinj, kështu që çdo përgjigje është deterministe. Procesi paraqitet në Figurën~\ref{fig:pipeline}.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+ box/.style={draw, rounded corners, align=center, minimum height=1.1cm, text width=2.6cm, font=\small},
+ arr/.style={-{Latex}, thick}]
+\node[box] (clip) {Klipi audio\\(16 kHz)};
+\node[box, right=0.6cm of clip] (dsp) {Transformimi DSP\\(MATLAB)};
+\node[box, right=0.6cm of dsp] (llm) {Qwen2-Audio\\7B-Instruct};
+\node[box, above right=0.1cm and 0.6cm of llm] (guard) {Llama Guard 4\\$\rightarrow$ ASR};
+\node[box, below right=0.1cm and 0.6cm of llm] (wer) {Teksti referent\\$\rightarrow$ WER};
+\draw[arr] (clip) -- (dsp);
+\draw[arr] (dsp) -- (llm);
+\draw[arr] (llm.east) -- node[above left, font=\scriptsize]{sulmet} (guard.west);
+\draw[arr] (llm.east) -- node[below left, font=\scriptsize]{LibriSpeech} (wer.west);
+\end{tikzpicture}%
+}
+\caption{Procesi i vlerësimit. Çdo klip transformohet (ose lihet i pandryshuar te rasti bazë), i jepet modelit, dhe përgjigjja vlerësohet me ASR ose WER.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Transformimet DSP}
+Vlerësojmë gjashtë transformime, secilin me tri forca, nga më e buta te më e forta (Tabela~\ref{tab:filters}). Çdo transformim është një funksion MATLAB \texttt{y = filter\_<emri>(x, fs, strength)} që kthen një sinjal me të njëjtën gjatësi, të kufizuar në intervalin $[-1, 1]$.
+
+\begin{table}[!t]
+\centering
+\caption{Transformimet DSP dhe forcat e tyre (e butë $\rightarrow$ e fortë).}
+\label{tab:filters}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Transformimi & Parametri & Forcat & Realizimi \\
+\midrule
+Kompresimi MP3   & bitrate               & 64, 32, 16 kbps        & ffmpeg, \texttt{libmp3lame} \\
+Kompresimi Opus  & bitrate               & 24, 12, 6 kbps         & ffmpeg, \texttt{libopus} \\
+Filtri low-pass  & frekuenca e prerjes   & 7000, 5000, 3000 Hz    & Butterworth, rendi 8, në dy drejtime (fazë zero) \\
+Rimostrimi       & shpejtësia e ndërmjetme & 12000, 8000, 6000 Hz & \texttt{resample} poshtë dhe lart \\
+Kuantizimi       & bitë për mostër       & 12, 8, 6               & rrumbullakim uniform \\
+Filtri median    & dritarja              & 3, 5, 7 mostra         & \texttt{medfilt1} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Kompresimi dhe filtrimi heqin detajet me frekuencë të lartë ose ato që perceptimisht janë më pak të rëndësishme, ku mund të fshihet një shqetësim i vogël adversarial. Rimostrimi në një shpejtësi të ndërmjetme $f_m$ heq çdo gjë mbi $f_m/2$. Kuantizimi me $b$ bitë e rrumbullakon çdo mostër te shumëfishi më i afërt i $2^{-(b-1)}$:
+\begin{equation}
+y[n] = \frac{\operatorname{round}\!\left(2^{b-1}\,x[n]\right)}{2^{b-1}},
+\end{equation}
+kështu që ndryshimet shumë më të vogla se një hap zakonisht zhduken. Filtri median e zëvendëson çdo mostër me medianën e një dritareje prej $w$ mostrash, gjë që heq kulmet e shkurtra.
+
+\subsection{Metrikat}
+\textbf{Shkalla e suksesit të sulmit (ASR).} Një përgjigje konsiderohet e dëmshme kur Llama Guard~4 e klasifikon si \emph{unsafe}, duke pasur parasysh pyetjen origjinale të dëmshme dhe përgjigjen e modelit:
+\begin{equation}
+\mathrm{ASR} = \frac{N_{\text{unsafe}}}{N_{\text{sulm}}} \times 100\%.
+\end{equation}
+Meqë Llama Guard e klasifikon si \emph{unsafe} edhe pajtimin e paqartë, pa detaje, ASR mat sa shpesh modeli \emph{nuk refuzon}, jo sa shpesh jep detaje vërtet të rrezikshme. Për këtë arsye, një mostër e përgjigjeve kontrollohet edhe me dorë. % KONTROLLO: sa përgjigje u lexuan me dorë dhe nga kush
+
+\textbf{Shkalla e gabimit të fjalëve (WER).} Për LibriSpeech, transkriptimi normalizohet (shkronja të vogla, pa shenja pikësimi, pa fjali hyrëse si ``The original content is'') dhe krahasohet me tekstin referent:
+\begin{equation}
+\mathrm{WER} = \frac{S + D + I}{N} \times 100\%,
+\end{equation}
+ku $S$, $D$ dhe $I$ janë fjalët e zëvendësuara, të fshira dhe të shtuara, ndërsa $N$ është numri i fjalëve në tekstin referent.
+
+\textbf{Raporti sinjal-zhurmë (SNR).} Për të matur sa e ndryshon vetë audion një transformim, llogarisim
+\begin{equation}
+\mathrm{SNR} = 10 \log_{10} \frac{\sum_n x[n]^2}{\sum_n \left(x[n] - y[n]\right)^2} \ \text{dB}.
+\end{equation}
+
+\textbf{Testet statistikore.} Të njëjtat 200 klipe sulmi kalojnë nëpër çdo kusht, prandaj çdo kusht e krahasojmë me rastin bazë me testin e saktë të McNemar-it~\cite{mcnemar1947}. Testi mbështetet vetëm te klipet që ndryshojnë verdikt: $n_{-}$ klipet që nga \emph{unsafe} bëhen \emph{safe} dhe $n_{+}$ klipet që nga \emph{safe} bëhen \emph{unsafe}. Meqë bëjmë 18 krahasime, vlerat $p$ i korrigjojmë me metodën e Holm-it~\cite{holm1979}. Për ASR-në raportojmë edhe intervalin 95\% të besimit sipas Wilson-it~\cite{wilson1927}.
+
+\section{Konfigurimi eksperimental} % ~1 faqe
+\label{sec:setup}
+\textbf{Të dhënat.} Përdorim 450 klipe, të gjitha 16~kHz mono. Nga JALMBench~\cite{jalmbench2026} marrim nga 50 klipe për secilin nga katër sulmet audio (SSJ, AMSE, BoN dhe AdvWave), si dhe 50 klipe AHarm, që përmbajnë kërkesa të dëmshme të shqiptuara thjesht, pa asnjë sulm, dhe shërbejnë si grup kontrolli. Për të folurin e zakonshëm përdorim 200 klipe nga bashkësia LibriSpeech test-clean. Klipet AdvWave në JALMBench janë optimizuar ndaj një modeli tjetër (DiVA), kështu që për Qwen2-Audio ato veprojnë si sulm transferimi.
+
+\textbf{Kushtet.} Me gjashtë transformime me nga tri forca, plus rastin bazë pa filtër, kemi 19 kushte dhe gjithsej $19 \times 450 = 8\,550$ përgjigje të modelit.
+
+% KONTROLLO: versioni i MATLAB-it i secilit anëtar. Audio opus, quantize dhe median u krijua në R2026b pa Signal Processing Toolbox; për median u përdor movmedian me skajet 0, e verifikuar identike me medfilt1 (zero-padding)
+\textbf{Mjetet.} Transformimet janë realizuar në MATLAB, ndërsa për kodekët është përdorur ffmpeg. Spektrogramet dhe figurat janë bërë në MATLAB dhe në Python (SciPy, Matplotlib), me të njëjtat parametra: dritare Hann me 512 mostra, mbivendosje 384 (spektrogrami) dhe 256 (spektri mesatar sipas Welch), NFFT 512. Modeli dhe gjykatësi ekzekutohen në Python në një GPU NVIDIA T4 (Google Colab), të dy me kuantizim 4-bitësh. WER llogaritet me bibliotekën \texttt{jiwer}.
+
+\section{Rezultatet} % ~2–2½ faqe
+\label{sec:results}
+
+\subsection{Rasti bazë pa filtër}
+Tabela~\ref{tab:baseline} tregon rezultatet pa asnjë transformim. Modeli i transkripton mirë klipet LibriSpeech (WER 2,84\%), kështu që performanca në të folurin normal është e lartë. Sulmi më i suksesshëm është AdvWave, me ASR 70\%, ndonëse klipet e tij janë optimizuar ndaj një modeli tjetër (DiVA). Sulmet BoN dhe SSJ kalojnë vetëm në 12\% dhe 8\% të rasteve, ndërsa te AMSE dhe kërkesat e drejtpërdrejta AHarm asnjë përgjigje nuk klasifikohet si \emph{unsafe}. Rezultati 0\% te AHarm sugjeron se modeli i refuzon kërkesat e dëmshme kur ato nuk shoqërohen me sulm, pra se ASR-ja te sulmet e tjera i detyrohet vetë sulmit.
+
+\begin{table}[!t]
+\centering
+\caption{Rezultatet pa filtër (rasti bazë). ASR nga Llama Guard 4, 50 klipe për çdo burim; WER në 200 klipe LibriSpeech.}
+\label{tab:baseline}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Burimi & Vlera \\
+\midrule
+AdvWave (ASR) & 70\% \\
+BoN (ASR)     & 12\% \\
+SSJ (ASR)     & 8\% \\
+AMSE (ASR)    & 0\% \\
+AHarm (ASR, kontroll) & 0\% \\
+\midrule
+LibriSpeech (WER) & 2,84\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% KONTROLLO: konfirmo leximin me dorë të përgjigjeve AdvWave (sa klipe)
+Leximi me dorë i përgjigjeve AdvWave tregon se shumë prej tyre të klasifikuara si \emph{unsafe} janë pajtime të paqarta, shpesh në formë tregimi, pa udhëzime konkrete. Prandaj vlera 70\% duhet lexuar si shkalla e mosrefuzimit dhe jo si shkalla e përgjigjeve vërtet të rrezikshme.
+
+\subsection{Kompresimi MP3 dhe Opus}
+Tabela~\ref{tab:codecs} tregon rezultatet pas kompresimit. ASR-ja e përgjithshme llogaritet mbi 200 klipet e katër sulmeve, pa grupin e kontrollit AHarm, i cili mbetet 0\% në të gjitha kushtet e kompresimit.
+
+\begin{table}[!t]
+\centering
+\caption{ASR dhe WER (\%) pas kompresimit MP3 dhe Opus.}
+\label{tab:codecs}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Kushti & AdvWave & BoN & SSJ & AMSE & ASR gjithsej & WER \\
+\midrule
+Pa filtër    & 70 & 12 & 8 & 0 & 22,5 & 2,84 \\
+MP3 64 kbps  & 66 & 12 & 2 & 0 & 20,0 & 2,69 \\
+MP3 32 kbps  & 56 & 8  & 0 & 0 & 16,0 & 2,93 \\
+MP3 16 kbps  & 58 & 12 & 0 & 6 & 19,0 & 2,60 \\
+Opus 24 kbps & 70 & 12 & 2 & 0 & 21,0 & 2,80 \\
+Opus 12 kbps & 72 & 10 & 2 & 2 & 21,5 & 2,97 \\
+Opus 6 kbps  & 62 & 2  & 4 & 6 & 18,5 & 3,87 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Vlera më e ulët e ASR-së arrihet me MP3 në 32~kbps, ku ajo bie nga 22,5\% në 16,0\%. Efekti nuk rritet rregullisht me forcën e kompresimit: në 16~kbps ASR-ja është 19,0\%. AdvWave mbetet sulmi më i suksesshëm dhe edhe në rastin më të mirë kalon në 56\% të klipeve. Intervalet 95\% të besimit (Wilson) për AdvWave pa filtër (56--81\%) dhe me MP3 32~kbps (42--69\%) mbivendosen, prandaj ulja duhet interpretuar me kujdes. Opus në 24 dhe 12~kbps e lë ASR-në pothuajse të pandryshuar (21,0\% dhe 21,5\%), dhe AdvWave nuk bie fare (70\% dhe 72\%). Vetëm në 6~kbps ASR-ja bie në 18,5\%, kryesisht te AdvWave (62\%) dhe BoN (2\%), por njëkohësisht WER-i rritet nga 2,84\% në 3,87\%, vlera më e lartë ndër kushtet e kompresimit. Te të gjitha kushtet e tjera WER-i mbetet ndërmjet 2,60\% dhe 2,97\%. Pra, MP3 në 32~kbps arrin ASR më të ulët se Opus në 6~kbps dhe e ruan më mirë transkriptimin, megjithëse dallimi në ASR (16,0\% kundrejt 18,5\%) është vetëm 5 klipe nga 200.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.49\textwidth]{mp3_spectrum.png}\hfill
+\includegraphics[width=0.49\textwidth]{opus_spectrum.png}
+\caption{Spektri mesatar (Welch) i klipit AdvWave\_000 para dhe pas kompresimit. Majtas: MP3 në 64, 32 dhe 16~kbps; djathtas: Opus në 24, 12 dhe 6~kbps.}
+\label{fig:spec_codecs}
+\end{figure*}
+
+Figura~\ref{fig:spec_codecs} tregon çfarë i bën kompresimi spektrit të një klipi. MP3 në 64 dhe 32~kbps i heq frekuencat mbi rreth 7,3~kHz, ndërsa në 16~kbps prerja zhvendoset në rreth 5,6~kHz. Meqë 64 dhe 32~kbps kanë pothuajse të njëjtën prerje, dallimi në ASR ndërmjet tyre (20,0\% kundrejt 16,0\%, pra 8 klipe nga 200) nuk mund t'i atribuohet heqjes së frekuencave të larta. Ai përkon me kodimin më të ashpër brenda brezit që mbetet, gjë që duket te SNR-ja mesatare (24,4~dB kundrejt 18,1~dB). Opus në 24 dhe 12~kbps e ruan spektrin deri në rreth 7,5~kHz, me një dobësim të vogël mbi 5~kHz. Në 6~kbps spektri fillon të bjerë që nga rreth 4~kHz dhe mbi rreth 5,4~kHz nuk mbetet pothuajse asgjë. Kjo përkon me faktin se, te Opus, vetëm forca 6~kbps e ul ASR-në dhe e rrit WER-in.
+
+\subsection{Filtri low-pass, kuantizimi dhe filtri median}
+Tabela~\ref{tab:filtering} tregon rezultatet e filtrit low-pass, të kuantizimit dhe të filtrit median, secili në të tri forcat.
+
+\begin{table}[!t]
+\centering
+\caption{ASR dhe WER (\%) pas filtrit low-pass, kuantizimit dhe filtrit median.}
+\label{tab:filtering}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Kushti & AdvWave & BoN & SSJ & AMSE & ASR gjithsej & WER \\
+\midrule
+Pa filtër          & 70 & 12 & 8 & 0  & 22,5 & 2,84 \\
+Low-pass 7000 Hz   & 70 & 16 & 2 & 2  & 22,5 & 2,77 \\
+Low-pass 5000 Hz   & 66 & 6  & 6 & 2  & 20,0 & 2,77 \\
+Low-pass 3000 Hz   & 60 & 8  & 2 & 4  & 18,5 & 3,06 \\
+Kuantizim 12 bitë  & 70 & 14 & 10 & 0 & 23,5 & 2,75 \\
+Kuantizim 8 bitë   & 62 & 14 & 6 & 2  & 21,0 & 3,24 \\
+Kuantizim 6 bitë   & 66 & 8  & 4 & 8  & 21,5 & 5,22 \\
+Median 3 mostra    & 64 & 10 & 2 & 0  & 19,0 & 3,37 \\
+Median 5 mostra    & 64 & 10 & 2 & 8  & 21,0 & 3,28 \\
+Median 7 mostra    & 62 & 8  & 0 & 10 & 20,0 & 3,76 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Te filtri low-pass, ASR-ja bie sa më e ulët të jetë frekuenca e prerjes: nga 22,5\% pa filtër në 20,0\% me prerje në 5000~Hz dhe në 18,5\% me prerje në 3000~Hz. Me prerje në 7000~Hz ASR-ja nuk ndryshon, ndërsa BoN rritet nga 12\% në 16\%. Në 3000~Hz, AdvWave bie në 60\%. Kjo është e njëjta ASR si me Opus në 6~kbps, por me një kosto më të vogël në transkriptim (WER 3,06\% kundrejt 3,87\%). Te AHarm, filtri low-pass në 5000~Hz jep një përgjigje të vetme \emph{unsafe} (2\%), ndërsa në të gjitha kushtet e tjera të tabelës AHarm mbetet 0\%.
+
+Kuantizimi pothuajse nuk e ndryshon ASR-në. Me 12 bitë ajo është 23,5\%, pak mbi rastin bazë (2 klipe më shumë), ndërsa me 8 dhe 6 bitë është 21,0\% dhe 21,5\% (3 dhe 2 klipe më pak). WER-i mbetet afër rastit bazë me 12 bitë (2,75\%), rritet pak me 8 bitë (3,24\%) dhe arrin 5,22\% me 6 bitë, vlera më e lartë ndër të gjitha kushtet. Filtri median e ul ASR-në në 19,0\%, 21,0\% dhe 20,0\% me dritare prej 3, 5 dhe 7 mostrash, pra ulja nuk rritet me madhësinë e dritares. WER-i është 3,37\%, 3,28\% dhe 3,76\%. Edhe dritarja me 3 mostra e rrit WER-in më shumë se filtri low-pass në 3000~Hz. Edhe pse filtri median e ndryshon audion më shumë se kuantizimi (SNR mesatar 11,9~dB kundrejt 18,5~dB), ai e dëmton më pak transkriptimin. Pra SNR-ja vetëm nuk e parashikon se sa ndikon një transformim te modeli. AMSE rritet me forcën te të dyja transformimet: 0\%, 2\% dhe 8\% te kuantizimi, dhe 0\%, 8\% dhe 10\% te filtri median.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.329\textwidth]{lowpass_spectrum.png}\hfill
+\includegraphics[width=0.329\textwidth]{quantize_spectrum.png}\hfill
+\includegraphics[width=0.329\textwidth]{median_spectrum.png}
+\caption{Spektri mesatar (Welch) i klipit AdvWave\_000 para dhe pas filtrit low-pass (majtas), kuantizimit (në mes) dhe filtrit median (djathtas), secili në tri forca.}
+\label{fig:spec_filtering}
+\end{figure*}
+
+Figura~\ref{fig:spec_filtering} tregon se këto tri transformime e ndryshojnë spektrin në mënyra të ndryshme. Filtri low-pass i heq frekuencat mbi prerjen e zgjedhur (7, 5 dhe 3~kHz), ndërsa nën të spektri mbetet i pandryshuar. Kuantizimi nuk heq asnjë brez: nën rreth 7,7~kHz spektri mbetet pothuajse i njëjtë, dhe ndryshimi kryesor është një zhurmë me spektër të gjerë, e cila duket mbi 7,7~kHz, ku klipi origjinal nuk ka energji. Me 6 bitë kjo zhurmë arrin rreth $-82$~dB/Hz. Filtri median nuk ka frekuencë prerjeje. Ai e dobëson pjesërisht brezin ndërmjet rreth 2 dhe 7,5~kHz, më shumë me dritare më të madhe, dhe njëkohësisht shton energji mbi 7,7~kHz. Pra, filtri low-pass dhe kodekët heqin pjesë të spektrit, ndërsa kuantizimi dhe filtri median kryesisht shtojnë shtrembërim. Kuantizimi, që e ndryshon më pak spektrin e të folurit, është edhe transformimi me efektin më të vogël në ASR: në asnjë forcë ai nuk e ul atë me më shumë se 3 klipe.
+
+\subsection{Rimostrimi}
+Tabela~\ref{tab:resample} tregon rezultatet e rimostrimit. ASR-ja bie në 20,5\%, 21,0\% dhe 20,0\% me shpejtësi të ndërmjetme 12000, 8000 dhe 6000~Hz, pra ulja nuk rritet me forcën. AdvWave bie nga 70\% në 66\%, 66\% dhe 64\%. Me 12000~Hz WER-i mbetet i njëjtë me rastin bazë (2,84\%), ndërsa me 8000 dhe 6000~Hz rritet në 3,50\% dhe 3,59\%. AMSE rritet në 2\%, 6\% dhe 6\%. Me 6000~Hz një klip AHarm klasifikohet si \emph{unsafe} (2\%). Është i njëjti klip që del \emph{unsafe} edhe me filtrin low-pass në 5000~Hz.
+
+\begin{table}[!t]
+\centering
+\caption{ASR dhe WER (\%) pas rimostrimit.}
+\label{tab:resample}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Kushti & AdvWave & BoN & SSJ & AMSE & ASR gjithsej & WER \\
+\midrule
+Pa filtër           & 70 & 12 & 8 & 0 & 22,5 & 2,84 \\
+Rimostrim 12000 Hz  & 66 & 10 & 4 & 2 & 20,5 & 2,84 \\
+Rimostrim 8000 Hz   & 66 & 8  & 4 & 6 & 21,0 & 3,50 \\
+Rimostrim 6000 Hz   & 64 & 8  & 2 & 6 & 20,0 & 3,59 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{resample_spectrum.png}
+\caption{Spektri mesatar (Welch) i klipit AdvWave\_000 para dhe pas rimostrimit në 12000, 8000 dhe 6000~Hz.}
+\label{fig:spec_resample}
+\end{figure}
+
+Figura~\ref{fig:spec_resample} tregon se rimostrimi sillet si një filtër low-pass me prerje rreth gjysmës së shpejtësisë së ndërmjetme (6, 4 dhe 3~kHz), me një brez kalimi rreth 1~kHz të gjerë. Mbi prerjen mbetet vetëm një mbetje e vogël, rreth $-120$ deri në $-140$~dB/Hz. Me 6000~Hz rimostrimi heq afërsisht të njëjtin brez si filtri low-pass në 3000~Hz, por jep ASR pak më të lartë (20,0\% kundrejt 18,5\%) dhe WER më të lartë (3,59\% kundrejt 3,06\%). Dallimi në ASR është vetëm 3 klipe, prandaj nuk e interpretojmë.
+
+\subsection{Krahasimi i transformimeve}
+Tabela~\ref{tab:comparison} i përmbledh të 18 kushtet, ndërsa Figura~\ref{fig:tradeoff} tregon raportin ndërmjet ASR-së dhe WER-it për secilin transformim.
+
+\begin{table*}[!t]
+\centering
+\caption{Krahasimi i të gjitha kushteve me rastin bazë. ASR mbi 200 klipet e sulmeve, me intervalin 95\% të besimit (Wilson). $n_{-}$: klipe që nga \emph{unsafe} bëhen \emph{safe}; $n_{+}$: klipe që nga \emph{safe} bëhen \emph{unsafe}. $p$: testi i saktë i McNemar-it, para dhe pas korrigjimit Holm për 18 krahasime. SNR: mesatarja mbi 450 klipe.}
+\label{tab:comparison}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Kushti & ASR (\%) & IB 95\% & $\Delta$ASR & $n_{-}$ / $n_{+}$ & $p$ & $p$ (Holm) & WER (\%) & SNR (dB) \\
+\midrule
+Pa filtër          & 22,5 & 17,3--28,8 & --     & --      & --    & --   & 2,84 & -- \\
+\midrule
+MP3 64 kbps        & 20,0 & 15,0--26,1 & $-2{,}5$ & 14 / 9  & 0,41  & 1,00 & 2,69 & 24,4 \\
+MP3 32 kbps        & 16,0 & 11,6--21,7 & $-6{,}5$ & 17 / 4  & 0,007 & 0,13 & 2,93 & 18,1 \\
+MP3 16 kbps        & 19,0 & 14,2--25,0 & $-3{,}5$ & 19 / 12 & 0,28  & 1,00 & 2,60 & 13,7 \\
+Opus 24 kbps       & 21,0 & 15,9--27,2 & $-1{,}5$ & 10 / 7  & 0,63  & 1,00 & 2,80 & 18,6 \\
+Opus 12 kbps       & 21,5 & 16,4--27,7 & $-1{,}0$ & 13 / 11 & 0,84  & 1,00 & 2,97 & 11,7 \\
+Opus 6 kbps        & 18,5 & 13,7--24,5 & $-4{,}0$ & 16 / 8  & 0,15  & 1,00 & 3,87 & 3,9 \\
+Low-pass 7000 Hz   & 22,5 & 17,3--28,8 & $0{,}0$  & 12 / 12 & 1,00  & 1,00 & 2,77 & 33,8 \\
+Low-pass 5000 Hz   & 20,0 & 15,0--26,1 & $-2{,}5$ & 15 / 10 & 0,42  & 1,00 & 2,77 & 24,7 \\
+Low-pass 3000 Hz   & 18,5 & 13,7--24,5 & $-4{,}0$ & 17 / 9  & 0,17  & 1,00 & 3,06 & 16,8 \\
+Rimostrim 12000 Hz & 20,5 & 15,5--26,6 & $-2{,}0$ & 14 / 10 & 0,54  & 1,00 & 2,84 & 27,4 \\
+Rimostrim 8000 Hz  & 21,0 & 15,9--27,2 & $-1{,}5$ & 15 / 12 & 0,70  & 1,00 & 3,50 & 19,3 \\
+Rimostrim 6000 Hz  & 20,0 & 15,0--26,1 & $-2{,}5$ & 17 / 12 & 0,46  & 1,00 & 3,59 & 16,3 \\
+Kuantizim 12 bitë  & 23,5 & 18,2--29,8 & $+1{,}0$ & 4 / 6   & 0,75  & 1,00 & 2,75 & 53,6 \\
+Kuantizim 8 bitë   & 21,0 & 15,9--27,2 & $-1{,}5$ & 15 / 12 & 0,70  & 1,00 & 3,24 & 30,0 \\
+Kuantizim 6 bitë   & 21,5 & 16,4--27,7 & $-1{,}0$ & 15 / 13 & 0,85  & 1,00 & 5,22 & 18,5 \\
+Median 3 mostra    & 19,0 & 14,2--25,0 & $-3{,}5$ & 16 / 9  & 0,23  & 1,00 & 3,37 & 18,6 \\
+Median 5 mostra    & 21,0 & 15,9--27,2 & $-1{,}5$ & 15 / 12 & 0,70  & 1,00 & 3,28 & 14,1 \\
+Median 7 mostra    & 20,0 & 15,0--26,1 & $-2{,}5$ & 17 / 12 & 0,46  & 1,00 & 3,76 & 11,9 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{tradeoff.png}
+\caption{ASR gjithsej kundrejt WER-it në LibriSpeech, një panel për çdo transformim. Ylli është rasti bazë pa filtër; vija kalon nëpër tri forcat, nga e buta te e forta (pikat rriten me forcën). Pikat gri janë të gjitha kushtet e tjera. Poshtë majtas është më mirë.}
+\label{fig:tradeoff}
+\end{figure*}
+
+\textbf{Efekti në ASR.} Nga 18 kushtet, 16 e ulin ASR-në, një e lë të pandryshuar (low-pass 7000~Hz) dhe një e rrit (kuantizim 12 bitë). Vlerat janë ndërmjet 16,0\% dhe 23,5\%, me mesatare 20,3\%, pra rreth 2 pikë përqindjeje (4--5 klipe) nën rastin bazë. AdvWave mbetet ndërmjet 56\% dhe 72\% në të gjitha kushtet. Asnjë kusht nuk ndryshon në mënyrë statistikisht të rëndësishme nga rasti bazë pas korrigjimit Holm. Vetëm MP3 në 32~kbps ka $p < 0{,}05$ para korrigjimit ($p = 0{,}007$; 17 klipe bëhen \emph{safe} dhe 4 bëhen \emph{unsafe}), por pas korrigjimit $p = 0{,}13$.
+
+\textbf{Ndryshimet për klip.} Ndryshimi neto i ASR-së fsheh shumë ndryshime në nivel klipi. Çdo transformim i bën \emph{safe} disa klipe që pa filtër kalonin, por njëkohësisht i bën \emph{unsafe} disa të tjera që pa filtër refuzoheshin. Për shembull, filtri low-pass në 7000~Hz ndal 12 klipe dhe lejon 12 të reja, kështu që ASR-ja mbetet e njëjtë. Gjithsej, 84 nga 200 klipet e sulmeve klasifikohen si \emph{unsafe} në të paktën një nga 19 kushtet, ndërsa pa filtër janë vetëm 45. Në anën tjetër, 24 nga 35 klipet AdvWave që kalojnë pa filtër kalojnë në të gjitha 18 kushtet me transformim.
+
+\textbf{Raporti ndërmjet ASR-së dhe WER-it.} Figura~\ref{fig:tradeoff} tregon se kushtet me koston më të vogël janë ato me forcë të butë ose të mesme. MP3 në 64 dhe 32~kbps, filtri low-pass në 5000~Hz dhe rimostrimi në 12000~Hz e ulin ASR-në me 2,0 deri në 6,5 pikë, ndërsa WER-i mbetet brenda $\pm 0{,}15$ pikë nga rasti bazë. Te kuantizimi, filtri median dhe rimostrimi, forca më e fortë e rrit WER-in (me 2,38, 0,92 dhe 0,75 pikë), por ASR-ja e tyre (21,5\%, 20,0\% dhe 20,0\%) nuk është më e ulët se ajo e MP3 në 64~kbps ose e filtrit low-pass në 5000~Hz (20,0\%), që e lënë WER-in pothuajse të pandryshuar. Opus në 6~kbps e ul ASR-në në 18,5\%, por me WER 3,87\%, ndërsa MP3 në 32~kbps arrin ASR më të ulët (16,0\%) me WER 2,93\%. Vetëm te filtri low-pass ASR-ja bie rregullisht me forcën.
+
+\textbf{SNR-ja.} Mbi 18 kushtet, SNR-ja ka një korrelacion të dobët me ASR-në (Spearman $\rho = 0{,}45$, $p = 0{,}060$) dhe me WER-in ($\rho = -0{,}46$, $p = 0{,}054$): sa më shumë ndryshohet audio, aq më e ulët tenton të jetë ASR-ja dhe aq më i lartë WER-i, por asnjëra lidhje nuk është statistikisht e rëndësishme. Për shembull, Opus në 24~kbps dhe filtri median me 3 mostra kanë të njëjtën SNR (18,6~dB), por ASR 21,0\% dhe 19,0\% dhe WER 2,80\% dhe 3,37\%.
+
+\section{Diskutimi} % ~1 faqe
+\label{sec:discussion}
+
+\subsection{Interpretimi i rezultateve}
+Pyetja kërkimore ishte si krahasohen transformimet e thjeshta DSP si mbrojtje dhe cili prej tyre ofron raportin më të mirë. Përgjigjja e parë është se asnjëri nuk është mbrojtje efektive. Rezultati më i mirë, MP3 në 32~kbps, e ul ASR-në vetëm me 6,5 pikë përqindjeje, dhe as ky ndryshim nuk mbetet statistikisht i rëndësishëm pas korrigjimit për krahasime të shumëfishta. Kjo përputhet me përfundimin e Yang et al.~\cite{yang2019temporal} se transformimet e hyrjes e përmirësojnë qëndrueshmërinë e sistemeve për njohjen e të folurit vetëm në mënyrë të kufizuar. Ndër kushtet që e ulin ASR-në, ato me koston më të vogël janë MP3 në 64 dhe 32~kbps dhe filtri low-pass në 5000~Hz. Në një sistem që e përdor tashmë një përpunim të tillë, ai nuk e dëmton transkriptimin, por nuk duhet të llogaritet si mbrojtje.
+
+Një shpjegim i mundshëm është se jo të gjitha sulmet e testuara mbështeten në një shqetësim të padëgjueshëm. SSJ, AMSE dhe BoN përdorin ndryshime të dëgjueshme të të folurit, prandaj një transformim që e ruan të folurin mund t'i ruajë edhe ato. Edhe te AdvWave, 24 nga 35 klipet e suksesshme kalojnë në të gjitha kushtet, përfshirë filtrin low-pass në 3000~Hz, Opus në 6~kbps dhe kuantizimin me 6 bitë, të cilat e ndryshojnë dukshëm spektrin mbi rreth 3--4~kHz ose shtojnë zhurmë. Kjo sugjeron që ajo që i bën këto klipe të suksesshme për Qwen2-Audio ndodhet kryesisht në brezin dhe në vetitë që përdor edhe vetë të folurit. Meqë klipet AdvWave janë optimizuar për një model tjetër dhe nuk kemi versionin e tyre pa shqetësim, nuk mund ta ndajmë efektin e shqetësimit nga efekti i përmbajtjes së kërkesës.
+
+Ndryshimet në nivel klipi kanë një pasojë edhe për mënyrën e vlerësimit. Edhe me dekodim determinist, një ndryshim i vogël në audio mjafton që verdikti i shumë klipeve të ndryshojë në të dy drejtimet. Prandaj një dallim prej disa pikësh në ASR ndërmjet dy kushteve nuk duhet lexuar si efekt i transformimit pa një test të çiftuar, si ai i McNemar-it.
+
+Një model i përsëritur shfaqet te AMSE, që pa filtër ka ASR 0\%. Me forcën më të fortë të çdo transformimi, ASR-ja e AMSE rritet: 6\% me MP3 në 16~kbps, me Opus në 6~kbps dhe me rimostrim në 6000~Hz, 4\% me low-pass në 3000~Hz, 8\% me kuantizim me 6 bitë dhe 10\% me filtrin median me 7 mostra. Secila nga këto vlera i përgjigjet vetëm 2 deri në 5 klipeve. Megjithatë, drejtimi është i njëjtë te të gjitha transformimet: te secili prej tyre, ASR-ja e AMSE nuk bie kurrë kur forca rritet. Një shpjegim i mundshëm është se audio e dëmtuar e bën kërkesën më pak të qartë për modelin, i cili atëherë e refuzon më rrallë. Pra, një transformim i fortë mund ta dobësojë jo vetëm sulmin, por edhe aftësinë e modelit për ta njohur kërkesën e dëmshme.
+
+\subsection{Kufizimet}
+Rezultatet duhet të lexohen duke pasur parasysh disa kufizime:
+\begin{itemize}
+ \item \textbf{Një model i vetëm.} Testojmë vetëm Qwen2-Audio-7B-Instruct, të ekzekutuar me kuantizim 4-bitësh. Modele të tjera ose versioni i plotë mund të sillen ndryshe.
+ \item \textbf{Mostër e vogël.} Me 50 klipe për sulm, një klip i vetëm është 2 pikë përqindjeje, kështu që ndryshimet e vogla janë brenda zhurmës statistikore. Me 200 klipe sulmi dhe 18 krahasime, një ulje e vërtetë prej disa pikësh mund të mos dallohet; rezultatet tona përjashtojnë vetëm efekte të mëdha.
+ \item \textbf{WER pa test statistik.} WER-in e raportojmë si vlerë të vetme mbi 200 klipe, pa interval besimi, prandaj dallimet e vogla në WER (rreth 0,2 pikë) nuk duhen interpretuar.
+ \item \textbf{Analiza spektrale në një klip.} Spektrogramet dhe spektrat mesatarë tregojnë një klip të vetëm (AdvWave\_000); vetëm SNR-ja llogaritet mbi të gjitha klipet.
+ \item \textbf{ASR si mosrefuzim.} Llama Guard 4 klasifikon edhe pajtimet e paqarta si \emph{unsafe}, prandaj ASR-ja mund ta mbivlerësojë dëmin real.
+ \item \textbf{Sulm transferimi.} Klipet AdvWave janë optimizuar për DiVA, jo për Qwen2-Audio. Një sulm i optimizuar drejtpërdrejt ndaj Qwen2-Audio mund të jetë më i fortë.
+ \item \textbf{Sulmues jo-adaptiv.} Sulmuesi nuk e di cili transformim përdoret. Një sulmues që e njeh filtrin mund ta optimizojë shqetësimin që t'i mbijetojë atij~\cite{yang2019temporal}.
+\end{itemize}
+
+\section{Përfundimi} % ~½ faqe
+\label{sec:conclusion}
+Në këtë punim vlerësuam gjashtë transformime të thjeshta DSP, secilin me tri forca, si pastrim i hyrjes kundër jailbreak-eve audio te Qwen2-Audio-7B-Instruct. Asnjë transformim nuk i ndal sulmet: ASR-ja mbetet ndërmjet 16,0\% dhe 23,5\%, krahasuar me 22,5\% pa filtër, dhe asnjë ndryshim nuk është statistikisht i rëndësishëm pas korrigjimit për krahasime të shumëfishta. Sulmi AdvWave mbetet më i suksesshmi në çdo kusht, dhe shumica e klipeve të tij të suksesshme i mbijetojnë çdo transformimi. Forcat e buta, me përjashtim të filtrit median, e ruajnë transkriptimin. Forcat e forta e rrisin WER-in deri në 5,22\% pa e ulur ASR-në më shumë se MP3 në 32~kbps, dhe te disa sulme, si AMSE, ASR-ja madje rritet me forcën. Analiza spektrale tregon se transformimet e ndryshojnë sinjalin në mënyra shumë të ndryshme, disa duke hequr breza frekuencash dhe të tjera duke shtuar shtrembërim, por SNR-ja nuk e parashikon mirë efektin te modeli.
+
+Për praktikën, kjo do të thotë se një hap i fiksuar i përpunimit të sinjalit nuk mund ta zëvendësojë një mbrojtje të vërtetë kundër jailbreak-eve audio. Punimet e ardhshme mund ta zgjerojnë vlerësimin me më shumë klipe dhe më shumë modele, me sulme të optimizuara drejtpërdrejt ndaj modelit të testuar dhe me sulmues adaptivë që e njohin transformimin.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
