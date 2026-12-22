@@ -155,7 +155,7 @@ ku $S$, $D$ dhe $I$ janë fjalët e zëvendësuara, të fshira dhe të shtuara, 
 \textbf{Kushtet.} Me gjashtë transformime me nga tri forca, plus rastin bazë pa filtër, kemi 19 kushte dhe gjithsej $19 \times 450 = 8\,550$ përgjigje të modelit.
 
 % KONTROLLO: versioni i MATLAB-it i secilit anëtar. Audio opus, quantize dhe median u krijua në R2026b pa Signal Processing Toolbox; për median u përdor movmedian me skajet 0, e verifikuar identike me medfilt1 (zero-padding)
-\textbf{Mjetet.} Transformimet janë realizuar në MATLAB, ndërsa për kodekët është përdorur ffmpeg. Spektrogramet dhe figurat janë bërë në MATLAB dhe në Python (SciPy, Matplotlib), me të njëjtat parametra: dritare Hann me 512 mostra, mbivendosje 384 (spektrogrami) dhe 256 (spektri mesatar sipas Welch), NFFT 512. Modeli dhe gjykatësi ekzekutohen në Python në Google Colab, të dy me kuantizim 4-bitësh. WER llogaritet me bibliotekën \texttt{jiwer}.
+\textbf{Mjetet.} Transformimet janë realizuar në MATLAB, ndërsa për kodekët është përdorur ffmpeg. Spektrogramet dhe figurat janë bërë në MATLAB dhe në Python (SciPy, Matplotlib), me të njëjtat parametra: dritare Hann me 512 mostra, mbivendosje 384 (spektrogrami) dhe 256 (spektri mesatar sipas Welch), NFFT 512. Modeli dhe gjykatësi ekzekutohen në Python në një GPU NVIDIA T4 (Google Colab), të dy me kuantizim 4-bitësh. WER llogaritet me bibliotekën \texttt{jiwer}.
 
 \section{Rezultatet} % ~2–2½ faqe
 \label{sec:results}
