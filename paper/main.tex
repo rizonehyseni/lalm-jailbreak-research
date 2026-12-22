@@ -14,6 +14,14 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 
+% IEEEtran puts a long dash (---) after "Abstract" and "Index Terms"; use a short dash instead
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\abstract}{---}{~-\ }{}{\PackageWarningNoLine{main}{Abstract dash not patched}}
+\patchcmd{\IEEEkeywords}{---}{~-\ }{}{\PackageWarningNoLine{main}{Keywords dash not patched}}
+\makeatother
+\renewcommand{\IEEEkeywordsname}{Fjalët kyçe}
+
 \title{Vlerësimi krahasues i transformimeve të përpunimit digjital të sinjalit si mbrojtje kundër sulmeve adversariale \emph{jailbreak} në modelet e mëdha audio-gjuhësore}
 
 \author{
