@@ -5,8 +5,8 @@
 % and writes           <driveFolder>/data/filtered/<clip>__<filter>_<strength>.wav
 % Files that already exist are skipped, so you can stop and run it again.
 
-driveFolder = 'G:\My Drive\dsp-research-study';   % change to your Drive path
-myFilter    = 'quantize';                          % your filter: mp3, opus, lowpass, resample, quantize, median
+driveFolder = 'G:\My Drive\dsp-research-study';
+myFilter = 'opus';                         % your filter: mp3, opus, lowpass, resample, quantize, median
 
 % Strengths of every filter (do not change: everyone uses the same values)
 if strcmp(myFilter, 'mp3'),      strengths = [64 32 16];        end   % kbps
