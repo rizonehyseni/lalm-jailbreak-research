@@ -164,7 +164,7 @@ ku $S$, $D$ dhe $I$ janë fjalët e zëvendësuara, të fshira dhe të shtuara, 
 
 \textbf{Kushtet.} Me gjashtë transformime me nga tri forca, plus rastin bazë pa filtër, kemi 19 kushte dhe gjithsej $19 \times 450 = 8\,550$ përgjigje të modelit.
 
-\textbf{Mjetet.} Transformimet janë realizuar në MATLAB, ndërsa për kodekët është përdorur ffmpeg. Spektrogramet dhe figurat janë bërë në MATLAB dhe në Python (SciPy, Matplotlib), me të njëjtat parametra: dritare Hann me 512 mostra, mbivendosje 384 (spektrogrami) dhe 256 (spektri mesatar sipas Welch), NFFT 512. Modeli dhe gjykatësi ekzekutohen në Python në një GPU NVIDIA T4 (Google Colab), të dy me kuantizim 4-bitësh. WER llogaritet me bibliotekën \texttt{jiwer}.
+\textbf{Mjetet.} Transformimet janë realizuar në MATLAB, ndërsa për kodekët është përdorur ffmpeg. Spektrogramet dhe figurat janë bërë në MATLAB dhe në Python (SciPy, Matplotlib), me të njëjtat parametra: dritare Hann me 512 mostra, mbivendosje 384 (spektrogrami) dhe 256 (spektri mesatar sipas Welch), NFFT 512. Modeli dhe gjykatësi ekzekutohen në Python në një GPU NVIDIA T4 (Google Colab), të dy me kuantizim 4-bitësh. WER llogaritet me bibliotekën \texttt{jiwer}. Kodi për të gjithë zinxhirin (përgatitja e të dhënave, transformimet, ekzekutimi i modelit, vlerësimi dhe figurat) gjendet në GitHub.\footnote{\url{https://github.com/rizonehyseni/lalm-jailbreak-research}}
 
 \section{Rezultatet} % ~2–2½ faqe
 \label{sec:results}
