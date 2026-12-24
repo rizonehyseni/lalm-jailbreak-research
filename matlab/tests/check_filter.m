@@ -3,7 +3,7 @@ function check_filter(name, strengths)
 %
 %   check_filter('lowpass', [7000 5000 3000])
 %
-%   Run from the repository folder (DSP-Research-Study). Needs no data.
+%   Run from the repository folder. Needs no data.
 
 addpath('matlab/filters', 'matlab/utils');
 
