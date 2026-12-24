@@ -21,6 +21,13 @@
 \patchcmd{\IEEEkeywords}{---}{~-\ }{}{\PackageWarningNoLine{main}{Keywords dash not patched}}
 \makeatother
 \renewcommand{\IEEEkeywordsname}{Fjalët kyçe}
+% IEEEtran uses English names (Fig., TABLE, References); use the Albanian ones
+\addto\captionsalbanian{%
+  \renewcommand{\figurename}{Figura}%
+  \renewcommand{\tablename}{Tabela}%
+  \renewcommand{\refname}{Referencat}%
+  \renewcommand{\abstractname}{Përmbledhje}%
+}
 
 \title{Vlerësimi krahasues i transformimeve të përpunimit digjital të sinjalit si mbrojtje kundër sulmeve \emph{jailbreak} audio në modelet e mëdha audio-gjuhësore}
 
