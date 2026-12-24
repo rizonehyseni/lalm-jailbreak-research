@@ -4,8 +4,6 @@
 
 ### A Comparative Evaluation of DSP Transformations Against Audio Jailbreaks on Audio-Language Models
 
-**Rizonë Hyseni · Siona Mustafa · Olti Rugova · Dilon Latifaj · Eda Sylejmani**
-
 December 2026
 
 [![Paper](https://img.shields.io/badge/Paper-IEEE%20LaTeX-00629B)](paper/main.tex)
@@ -276,7 +274,7 @@ docs/              notes and experiment log
 - Audio, model responses and results stay on the shared Google Drive, not in this repository. Model responses can be harmful.
 - Don't post tokens in the group chat or on GitHub.
 - Don't delete or change other people's files on Drive.
-- Only Rizone runs `evaluate.py`, so `summary.csv` has one writer.
+- Only one team member runs `evaluate.py`, so `summary.csv` has one writer.
 
 ## Tools
 
