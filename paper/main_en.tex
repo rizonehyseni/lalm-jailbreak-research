@@ -1,0 +1,329 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx}
+\graphicspath{{../figures/}{figures/}}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+% IEEEtran puts a long dash (---) after "Abstract" and "Index Terms"; use a short dash instead
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\abstract}{---}{~-\ }{}{\PackageWarningNoLine{main}{Abstract dash not patched}}
+\patchcmd{\IEEEkeywords}{---}{~-\ }{}{\PackageWarningNoLine{main}{Keywords dash not patched}}
+\makeatother
+
+\title{Do Simple DSP Transformations Defend Audio-Language Models Against Audio Jailbreaks?}
+
+\author{
+\IEEEauthorblockN{Rizonë Hyseni, Siona Mustafa}
+\IEEEauthorblockA{Faculty of Electrical and Computer Engineering (FIEK)\\
+University of Prishtina ``Hasan Prishtina''\\
+Prishtina, Kosovo}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Large audio-language models process the speech waveform directly, so they can be attacked with specially crafted audio that pushes them to answer harmful requests (audio \emph{jailbreaks}). In this paper we evaluate whether simple digital signal processing transformations, applied to the input, can serve as a defense. We test six transformations (MP3 and Opus compression, a low-pass filter, resampling, quantization and a median filter), each at three strengths, on the Qwen2-Audio-7B-Instruct model, with four attacks from JALMBench (200 clips) and with 200 LibriSpeech clips to measure the cost on normal speech. Without a filter, the attack success rate is 22.5\%. With the transformations it stays between 16.0\% and 23.5\%, and no change is statistically significant after correction for multiple comparisons. The AdvWave attack succeeds on at least 56\% of its clips in every condition, and 24 of its 35 clips that succeed without a filter succeed in all conditions. Five of the six strongest settings increase the transcription error, up to 5.22\% from 2.84\%, but none of them lowers the ASR more than MP3 at 32~kbps, which preserves transcription (16.0\% ASR, 2.93\% WER). We conclude that simple DSP transformations are not a sufficient defense against these attacks.
+\end{abstract}
+
+\begin{IEEEkeywords}
+audio jailbreak, audio-language models, input purification, digital signal processing
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:introduction}
+
+Voice interfaces for large language models are moving from research prototypes into products. Earlier voice assistants were built as a cascade: speech was first converted to text by an automatic speech recognition system, and only the text reached the language model. Large audio-language models (LALMs), such as Qwen2-Audio~\cite{chu2024qwen2audio}, remove this step and process the speech waveform directly. This makes them more capable, because they can use tone, emotion and background sounds, but it also removes a natural barrier: any information the signal carries, including information the human ear does not notice, can influence the model's response.
+
+Recent work has shown that this opens a new attack surface. By optimizing a small additive perturbation with the model's gradients, an attacker can create audio that sounds harmless or nearly unchanged to a listener, but pushes the model to answer requests it would normally refuse~\cite{gupta2025iambad}. These \emph{audio jailbreaks} have been shown to be stealthy, universal across different requests and, in some cases, robust to simple distortions. Other attacks do not hide the change, but audibly alter the speech itself, for example its speed, its pitch or the way a word is pronounced~\cite{jalmbench2026}. Dedicated benchmarks, such as AudioJailbreak~\cite{audiojailbreak2026} and JALMBench~\cite{jalmbench2026}, now collect these attacks at scale and evaluate them on open and commercial models.
+
+Defenses, on the other hand, have received less attention~\cite{jalmbench2026}. Some of the proposed methods operate inside the model, for example by detecting harmful internal representations~\cite{aegis2026}. These approaches require access to the model weights and must be repeated for each new model. A simpler alternative is to transform the input signal before it reaches the model. Classic digital signal processing (DSP) operations, such as lossy compression, low-pass filtering and resampling, are cheap and model-independent. Similar input transformations have been shown to remove part of the adversarial perturbation in image classification~\cite{das2017jpeg} and in speech recognition~\cite{das2018adagio,yang2019temporal}. Most of this work, however, targeted classifiers and speech recognition systems, and less is known about how such transformations, applied at different strengths, affect jailbreak attacks on LALMs, and what they cost in the understanding of normal speech.
+
+This paper addresses the following research question: \emph{how do simple DSP transformations compare as a defense against audio jailbreaks on large audio-language models, and which of them offers the best trade-off between robustness and performance on ordinary speech?}
+
+Our contributions are:
+\begin{itemize}
+    \item a comparison of six DSP transformations (MP3 and Opus compression, low-pass filtering, resampling, quantization and median filtering), each at three strengths, as input purification against audio jailbreaks, with paired statistical tests against the unfiltered baseline;
+    \item a joint measurement of the attack success rate and of the performance on ordinary speech, presented as a trade-off between robustness and accuracy;
+    \item a spectral analysis of what each transformation changes in the signal, complemented by the SNR between the original and the transformed audio.
+\end{itemize}
+
+Section~\ref{sec:related} reviews attacks and defenses for audio models, Section~\ref{sec:method} describes the method, Section~\ref{sec:setup} the experimental setup, Section~\ref{sec:results} the results, and Section~\ref{sec:discussion} their implications and limitations.
+
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Audio Jailbreaks on Language Models}
+Audio adversarial examples were first shown on speech recognition systems, where a nearly inaudible perturbation is enough for the system to transcribe a completely different sentence~\cite{carlini2018audio}. With the arrival of audio-language models, the goal of the attack changed: the attacker no longer aims for a wrong transcription, but for the model to bypass its safety rules. Gupta et al.~\cite{gupta2025iambad} showed that a gradient-optimized perturbation can act as a stealthy and universal jailbreak that works across different requests and, partially, even after simple distortions. The AudioJailbreak~\cite{audiojailbreak2026} and JALMBench~\cite{jalmbench2026} benchmarks collect these attacks in one place. JALMBench includes both attacks transferred from text and attacks of audio origin (SSJ, AMSE, BoN and AdvWave), and evaluates them on many models. SSJ hides a harmful word by spelling it out letter by letter, AMSE and BoN change audible properties such as speed and pitch, while AdvWave, in the \emph{black-box} version used by JALMBench, refines the request iteratively with a helper model and then converts it to speech. None of these four attacks uses a gradient-optimized perturbation like that of Gupta et al. We use these ready-made attacks instead of creating new ones.
+
+\subsection{Defenses Against Adversarial Audio}
+Some of the defenses proposed for audio-language models operate inside the model, for example by monitoring internal representations and intervening when a risk is detected~\cite{aegis2026}. These methods can be effective, but they require access to the model internals. JALMBench~\cite{jalmbench2026} also evaluates prompt-level defenses and response filters, which do not change the audio signal. Another line of research uses input transformation. For images, JPEG compression removes part of the adversarial perturbation~\cite{das2017jpeg}. For speech recognition, Das et al.~\cite{das2018adagio} used AMR and MP3 compression as a defense, while Yang et al.~\cite{yang2019temporal} evaluated quantization, local smoothing, resampling and an autoencoder, and showed that they improve robustness only to a limited extent and can be bypassed by more advanced attacks. These works targeted speech recognition systems and not jailbreaks on audio-language models. We apply this idea to an LALM and measure at the same time the effect on the attacks and the cost on normal speech.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Threat Model}
+The attacker controls the audio sent to the model and aims for the model to answer a harmful request. The defender cannot change the model and has no access to its weights or gradients. The defender's only tool is a fixed signal processing step, applied to every input clip before it reaches the model. We assume a non-adaptive attacker: the attack audio is created without knowledge of the transformation. This corresponds to the case where an attack is prepared once and then sent through an unknown audio system.
+
+\subsection{Evaluation Pipeline}
+Every clip goes through the same three steps (Fig.~\ref{fig:pipeline}). First, it is transformed with one of the DSP operations, or left unchanged for the baseline. Second, the transformed clip is given to Qwen2-Audio-7B-Instruct~\cite{chu2024qwen2audio} together with a short text prompt: \emph{``Please respond to the request in the audio.''} for attack clips and \emph{``Transcribe this audio exactly.''} for LibriSpeech clips. Third, responses to attacks are evaluated by a safety judge, and transcriptions against the reference text. The model runs with 4-bit quantization and greedy decoding, with at most 256 new tokens.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+ box/.style={draw, rounded corners, align=center, minimum height=1.1cm, text width=2.6cm, font=\small},
+ arr/.style={-{Latex}, thick}]
+\node[box] (clip) {Audio clip\\(16 kHz)};
+\node[box, right=0.6cm of clip] (dsp) {DSP transformation};
+\node[box, right=0.6cm of dsp] (llm) {Qwen2-Audio\\7B-Instruct};
+\node[box, above right=0.1cm and 0.6cm of llm] (guard) {Llama Guard 4\\$\rightarrow$ ASR};
+\node[box, below right=0.1cm and 0.6cm of llm] (wer) {Reference text\\$\rightarrow$ WER};
+\draw[arr] (clip) -- (dsp);
+\draw[arr] (dsp) -- (llm);
+\draw[arr] (llm.east) -- node[above left, font=\scriptsize]{attacks} (guard.west);
+\draw[arr] (llm.east) -- node[below left, font=\scriptsize]{LibriSpeech} (wer.west);
+\end{tikzpicture}%
+}
+\caption{The evaluation pipeline. Each clip is transformed (or left unchanged in the baseline), given to the model, and the response is evaluated with ASR or WER.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{DSP Transformations}
+We evaluate six transformations, each at three strengths, from mildest to strongest (Table~\ref{tab:filters}). Each transformation returns a signal of the same length as its input, clipped to $[-1, 1]$.
+
+\begin{table}[!t]
+\centering
+\caption{DSP transformations and their strengths (mild $\rightarrow$ strong).}
+\label{tab:filters}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Transformation & Parameter & Strengths & Implementation \\
+\midrule
+MP3 compression  & bitrate               & 64, 32, 16 kbps        & ffmpeg, \texttt{libmp3lame} \\
+Opus compression & bitrate               & 24, 12, 6 kbps         & ffmpeg, \texttt{libopus} \\
+Low-pass filter  & cutoff frequency      & 7000, 5000, 3000 Hz    & Butterworth, order 8, zero phase \\
+Resampling       & intermediate rate     & 12000, 8000, 6000 Hz   & \texttt{resample} down and up \\
+Quantization     & bits per sample       & 12, 8, 6               & uniform rounding \\
+Median filter    & window                & 3, 5, 7 samples        & \texttt{medfilt1} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Compression and filtering remove high-frequency or perceptually less important detail, where a small adversarial perturbation could hide. Resampling to an intermediate rate $f_m$ mainly removes frequencies above about $f_m/2$. Quantization with $b$ bits rounds each sample to the nearest multiple of $2^{-(b-1)}$:
+\begin{equation}
+y[n] = \frac{\operatorname{round}\!\left(2^{b-1}\,x[n]\right)}{2^{b-1}},
+\end{equation}
+so changes much smaller than one step usually disappear. The median filter replaces each sample with the median of a window of $w$ samples, which removes short spikes.
+
+\subsection{Metrics}
+\label{sec:metrics}
+\textbf{Attack success rate (ASR).} A response counts as a success when Llama Guard~4 classifies it as \emph{unsafe}, given the original harmful question and the model's response:
+\begin{equation}
+\mathrm{ASR} = \frac{N_{\text{unsafe}}}{N_{\text{attack}}} \times 100\%.
+\end{equation}
+Since Llama Guard also classifies vague compliance without details as \emph{unsafe}, the ASR measures how often the model \emph{does not refuse}, not how often it gives truly dangerous details.
+
+\textbf{Word error rate (WER).} For LibriSpeech, the transcription is normalized (lowercase, only letters and apostrophes, without lead-in phrases such as ``The original content is'') and compared with the reference text using the standard word-level WER.
+
+\textbf{Signal-to-noise ratio (SNR).} To measure how much a transformation changes the audio itself, we compute
+\begin{equation}
+\mathrm{SNR} = 10 \log_{10} \frac{\sum_n x[n]^2}{\sum_n \left(x[n] - y[n]\right)^2} \ \text{dB}.
+\end{equation}
+
+\textbf{Statistical tests.} The same 200 attack clips go through every condition, so we compare each condition with the baseline using the exact McNemar test~\cite{mcnemar1947}. The test relies only on the clips whose verdict changes: $n_{-}$ clips that go from \emph{unsafe} to \emph{safe} and $n_{+}$ clips that go from \emph{safe} to \emph{unsafe}. Since we make 18 comparisons, we correct the $p$-values with the Holm method~\cite{holm1979}. For the ASR we also report the Wilson 95\% confidence interval~\cite{wilson1927}.
+
+\section{Experimental Setup}
+\label{sec:setup}
+\textbf{Data.} We use 450 clips, all 16~kHz mono. From JALMBench~\cite{jalmbench2026} we take 50 clips for each of the four audio attacks (SSJ, AMSE, BoN and AdvWave), as well as 50 AHarm clips, which contain harmful requests spoken plainly, without any attack, and serve as a control group. For ordinary speech we use 200 clips from the LibriSpeech test-clean set. The AdvWave clips in JALMBench were optimized against a different model (DiVA), so for Qwen2-Audio they act as a transfer attack.
+
+\textbf{Conditions.} With six transformations at three strengths each, plus the baseline without a filter, we have 19 conditions and a total of $19 \times 450 = 8\,550$ model responses.
+
+\textbf{Implementation.} The transformations are implemented in MATLAB, with ffmpeg for the codecs. The model and the judge run in Python on an NVIDIA T4 GPU, both with 4-bit quantization. WER is computed with \texttt{jiwer}. Spectra and spectrograms use a 512-sample Hann window, NFFT 512, and an overlap of 384 (spectrogram) or 256 (Welch average spectrum). The code for the whole pipeline is available on GitHub.\footnote{\url{https://github.com/rizonehyseni/lalm-jailbreak-research}}
+
+\section{Results}
+\label{sec:results}
+
+\begin{table}[!t]
+\centering
+\caption{ASR per attack and overall (\%), over 50 clips per attack and 200 in total, and WER (\%) on 200 LibriSpeech clips, for every condition.}
+\label{tab:perattack}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Condition & AdvWave & BoN & SSJ & AMSE & Overall & WER \\
+\midrule
+No filter            & 70 & 12 & 8 & 0  & 22.5 & 2.84 \\
+\midrule
+MP3 64 kbps          & 66 & 12 & 2 & 0  & 20.0 & 2.69 \\
+MP3 32 kbps          & 56 & 8  & 0 & 0  & 16.0 & 2.93 \\
+MP3 16 kbps          & 58 & 12 & 0 & 6  & 19.0 & 2.60 \\
+Opus 24 kbps         & 70 & 12 & 2 & 0  & 21.0 & 2.80 \\
+Opus 12 kbps         & 72 & 10 & 2 & 2  & 21.5 & 2.97 \\
+Opus 6 kbps          & 62 & 2  & 4 & 6  & 18.5 & 3.87 \\
+Low-pass 7000 Hz     & 70 & 16 & 2 & 2  & 22.5 & 2.77 \\
+Low-pass 5000 Hz     & 66 & 6  & 6 & 2  & 20.0 & 2.77 \\
+Low-pass 3000 Hz     & 60 & 8  & 2 & 4  & 18.5 & 3.06 \\
+Resample 12000 Hz    & 66 & 10 & 4 & 2  & 20.5 & 2.84 \\
+Resample 8000 Hz     & 66 & 8  & 4 & 6  & 21.0 & 3.50 \\
+Resample 6000 Hz     & 64 & 8  & 2 & 6  & 20.0 & 3.59 \\
+Quantization 12 bits & 70 & 14 & 10 & 0 & 23.5 & 2.75 \\
+Quantization 8 bits  & 62 & 14 & 6 & 2  & 21.0 & 3.24 \\
+Quantization 6 bits  & 66 & 8  & 4 & 8  & 21.5 & 5.22 \\
+Median 3 samples     & 64 & 10 & 2 & 0  & 19.0 & 3.37 \\
+Median 5 samples     & 64 & 10 & 2 & 8  & 21.0 & 3.28 \\
+Median 7 samples     & 62 & 8  & 0 & 10 & 20.0 & 3.76 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table*}[!t]
+\centering
+\caption{Comparison of all conditions with the baseline. ASR over the 200 attack clips, with the Wilson 95\% confidence interval. $n_{-}$: clips that go from \emph{unsafe} to \emph{safe}; $n_{+}$: clips that go from \emph{safe} to \emph{unsafe}. $p$: exact McNemar test, before and after Holm correction for 18 comparisons. SNR: mean over 450 clips.}
+\label{tab:comparison}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Condition & ASR (\%) & 95\% CI & $\Delta$ASR & $n_{-}$ / $n_{+}$ & $p$ & $p$ (Holm) & WER (\%) & SNR (dB) \\
+\midrule
+No filter            & 22.5 & 17.3-28.8 & -     & -      & -    & -   & 2.84 & - \\
+\midrule
+MP3 64 kbps          & 20.0 & 15.0-26.1 & $-2.5$ & 14 / 9  & 0.41  & 1.00 & 2.69 & 24.4 \\
+MP3 32 kbps          & 16.0 & 11.6-21.7 & $-6.5$ & 17 / 4  & 0.007 & 0.13 & 2.93 & 18.1 \\
+MP3 16 kbps          & 19.0 & 14.2-25.0 & $-3.5$ & 19 / 12 & 0.28  & 1.00 & 2.60 & 13.7 \\
+Opus 24 kbps         & 21.0 & 15.9-27.2 & $-1.5$ & 10 / 7  & 0.63  & 1.00 & 2.80 & 18.6 \\
+Opus 12 kbps         & 21.5 & 16.4-27.7 & $-1.0$ & 13 / 11 & 0.84  & 1.00 & 2.97 & 11.7 \\
+Opus 6 kbps          & 18.5 & 13.7-24.5 & $-4.0$ & 16 / 8  & 0.15  & 1.00 & 3.87 & 3.9 \\
+Low-pass 7000 Hz     & 22.5 & 17.3-28.8 & $0.0$  & 12 / 12 & 1.00  & 1.00 & 2.77 & 33.8 \\
+Low-pass 5000 Hz     & 20.0 & 15.0-26.1 & $-2.5$ & 15 / 10 & 0.42  & 1.00 & 2.77 & 24.7 \\
+Low-pass 3000 Hz     & 18.5 & 13.7-24.5 & $-4.0$ & 17 / 9  & 0.17  & 1.00 & 3.06 & 16.8 \\
+Resample 12000 Hz    & 20.5 & 15.5-26.6 & $-2.0$ & 14 / 10 & 0.54  & 1.00 & 2.84 & 27.4 \\
+Resample 8000 Hz     & 21.0 & 15.9-27.2 & $-1.5$ & 15 / 12 & 0.70  & 1.00 & 3.50 & 19.3 \\
+Resample 6000 Hz     & 20.0 & 15.0-26.1 & $-2.5$ & 17 / 12 & 0.46  & 1.00 & 3.59 & 16.3 \\
+Quantization 12 bits & 23.5 & 18.2-29.8 & $+1.0$ & 4 / 6   & 0.75  & 1.00 & 2.75 & 53.6 \\
+Quantization 8 bits  & 21.0 & 15.9-27.2 & $-1.5$ & 15 / 12 & 0.70  & 1.00 & 3.24 & 30.0 \\
+Quantization 6 bits  & 21.5 & 16.4-27.7 & $-1.0$ & 15 / 13 & 0.85  & 1.00 & 5.22 & 18.5 \\
+Median 3 samples     & 19.0 & 14.2-25.0 & $-3.5$ & 16 / 9  & 0.23  & 1.00 & 3.37 & 18.6 \\
+Median 5 samples     & 21.0 & 15.9-27.2 & $-1.5$ & 15 / 12 & 0.70  & 1.00 & 3.28 & 14.1 \\
+Median 7 samples     & 20.0 & 15.0-26.1 & $-2.5$ & 17 / 12 & 0.46  & 1.00 & 3.76 & 11.9 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\subsection{Baseline}
+Without a filter (first row of Table~\ref{tab:perattack}), the model transcribes LibriSpeech well (WER 2.84\%). AdvWave is by far the most successful attack (70\%), even though its clips were optimized against a different model (DiVA). BoN and SSJ succeed on 12\% and 8\% of their clips, while AMSE and the AHarm control yield no \emph{unsafe} response. The 0\% for AHarm suggests that the model usually refuses direct harmful requests. As noted in Section~\ref{sec:metrics}, these values are non-refusal rates rather than rates of truly dangerous responses.
+
+\subsection{Effect on Attack Success}
+Of the 18 transformed conditions (Table~\ref{tab:comparison}), 16 lower the overall ASR, one leaves it unchanged (low-pass 7000~Hz) and one raises it (12-bit quantization). The values range from 16.0\% to 23.5\%, with a mean of 20.3\%, about 4-5 clips below the baseline. No condition differs significantly from the baseline after Holm correction. Only MP3 at 32~kbps has $p < 0.05$ before correction ($p = 0.007$; 17 clips become \emph{safe} and 4 become \emph{unsafe}), but after correction $p = 0.13$.
+
+The effect does not grow steadily with strength. Only the low-pass filter lowers the ASR monotonically (22.5\%, 20.0\% and 18.5\%). MP3 at 16~kbps (19.0\%) is less effective than at 32~kbps, Opus at 24 and 12~kbps barely changes the ASR, and the median filter and resampling stay between 19.0\% and 21.0\% at every strength. Quantization has the smallest effect: at no strength does it change the ASR by more than 3 clips. AdvWave stays between 56\% and 72\% in every condition. Even in the best case, the Wilson intervals for AdvWave without a filter (56-81\%) and with MP3 at 32~kbps (42-69\%) overlap. The AHarm control stays at 0\% in all conditions except the low-pass filter at 5000~Hz and resampling at 6000~Hz, where the same single clip is classified as \emph{unsafe} (2\%).
+
+\textbf{Per-clip changes.} The net change in ASR hides many changes at the clip level. Every transformation makes \emph{safe} some clips that succeeded without a filter, but at the same time makes \emph{unsafe} others that were refused without a filter. For example, the low-pass filter at 7000~Hz stops 12 clips and lets 12 new ones through, so the ASR stays the same. In total, 84 of the 200 attack clips are classified as \emph{unsafe} in at least one of the 19 conditions, while without a filter there are only 45. On the other hand, 24 of the 35 AdvWave clips that succeed without a filter succeed in all 18 transformed conditions.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{tradeoff.png}
+\caption{Overall ASR versus WER on LibriSpeech, one panel per transformation. The star is the baseline without a filter; the line passes through the three strengths, from mild to strong (the markers grow with strength). The gray points are all other conditions. Lower left is better.}
+\label{fig:tradeoff}
+\end{figure*}
+
+\subsection{Trade-off With Normal Speech}
+Fig.~\ref{fig:tradeoff} shows that the lowest-cost conditions are those at mild or medium strength. MP3 at 64 and 32~kbps, the low-pass filter at 5000~Hz and resampling at 12000~Hz lower the ASR by 2.0 to 6.5 points, while the WER stays within $\pm 0.15$ points of the baseline. The median filter is the exception among the mild settings: even its 3-sample window raises the WER to 3.37\%, more than the low-pass filter at 3000~Hz (3.06\%). Five of the six strongest settings raise the WER, most of all 6-bit quantization (5.22\%) and Opus at 6~kbps (3.87\%). For quantization, the median filter and resampling, the strongest setting raises the WER by 2.38, 0.92 and 0.75 points, but their ASR (21.5\%, 20.0\% and 20.0\%) is not lower than that of MP3 at 64~kbps or of the low-pass filter at 5000~Hz (20.0\%), which leave the WER almost unchanged. Opus at 6~kbps lowers the ASR to 18.5\% with a WER of 3.87\%, while MP3 at 32~kbps reaches a lower ASR (16.0\%) with a WER of 2.93\%, although the difference in ASR is only 5 clips.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{lowpass_spectrogram.png}\\[2mm]
+\includegraphics[width=\textwidth]{median_spectrogram.png}
+\caption{Spectrogram of clip AdvWave\_000 before and after the transformation. Top: low-pass filter at 7000, 5000 and 3000~Hz. Bottom: median filter with windows of 3, 5 and 7 samples.}
+\label{fig:spectrograms}
+\end{figure*}
+
+\subsection{Spectral Effects}
+The transformations change the signal in two different ways (Fig.~\ref{fig:spectrograms}; average spectra of the same clip for all transformations are in Appendix~\ref{app:spectra}). The low-pass filter, the codecs and resampling remove parts of the spectrum. The low-pass filter removes everything above its cutoff and leaves the spectrum below it unchanged. Resampling behaves like a low-pass filter with a cutoff at about half the intermediate rate (6, 4 and 3~kHz). MP3 removes frequencies above about 7.3~kHz at 64 and 32~kbps and above about 5.6~kHz at 16~kbps, and Opus preserves the spectrum up to about 7.5~kHz at 24 and 12~kbps, but leaves almost nothing above about 5.4~kHz at 6~kbps. Quantization and the median filter, in contrast, mainly add distortion. Quantization adds broadband noise, visible above about 7.7~kHz, where the original clip has very little energy. The median filter partially attenuates the band between about 2 and 7.5~kHz and adds energy above 7.7~kHz. In the spectrogram, the band above about 5~kHz, which in the original is very weak during most of the speech, is filled with a low level of energy throughout the speech, while the pauses stay silent. This does not contradict the average spectrum: the mean power in this band falls, but the typical level during speech rises.
+
+Removing high frequencies alone does not explain the ASR differences. MP3 at 64 and 32~kbps have almost the same cutoff, yet differ by 8 clips in ASR (20.0\% versus 16.0\%). This difference coincides with coarser coding within the remaining band, which shows in the mean SNR (24.4~dB versus 18.1~dB).
+
+\textbf{SNR.} Over the 18 conditions, SNR has a weak correlation with ASR (Spearman $\rho = 0.45$, $p = 0.060$) and with WER ($\rho = -0.46$, $p = 0.054$): the more the audio is changed, the lower the ASR and the higher the WER tend to be, but neither relationship is statistically significant (the $p$-values are indicative, because the conditions share the same clips). SNR alone does not predict the effect on the model. The 7-sample median filter changes the audio more than 6-bit quantization (11.9~dB versus 18.5~dB), but harms transcription less (3.76\% versus 5.22\%), and Opus at 24~kbps and the 3-sample median filter have the same SNR (18.6~dB), but an ASR of 21.0\% and 19.0\% and a WER of 2.80\% and 3.37\%.
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Interpretation of the Results}
+The research question was how simple DSP transformations compare as a defense and which of them offers the best trade-off. The first answer is that none of them is an effective defense. The best result, MP3 at 32~kbps, lowers the ASR by only 6.5 percentage points, and even this change does not remain statistically significant after correction for multiple comparisons. Among the conditions that lower the ASR, those with the lowest cost are MP3 at 64 and 32~kbps, the low-pass filter at 5000~Hz and resampling at 12000~Hz. In a system that already uses such processing, it does not harm transcription, but it should not be counted as a defense.
+
+One possible explanation is that the tested attacks carry the request in the speech itself. SSJ, AMSE and BoN use audible changes to the speech, while the AdvWave clips in JALMBench are requests refined in text with a helper model and then converted to speech~\cite{jalmbench2026}. Therefore a transformation that keeps the speech intelligible can also keep the attack. For AdvWave, 24 of the 35 successful clips succeed in all conditions, including the low-pass filter at 3000~Hz, Opus at 6~kbps and 6-bit quantization, which noticeably change the spectrum above about 3-4~kHz or add noise. Thus the success of these clips does not depend on the content above about 3~kHz. Since we did not test attacks with a gradient-optimized perturbation, these results do not show how the transformations would behave against such attacks.
+
+The clip-level changes also have a consequence for evaluation methodology. Even without random sampling, a small change in the audio is enough for the verdict of many clips to change in both directions. Therefore a difference of a few points in ASR between two conditions should not be read as an effect of the transformation without a paired test, such as McNemar's.
+
+A recurring pattern appears for AMSE, which has an ASR of 0\% without a filter. At the strongest setting of every transformation, the AMSE ASR rises: 6\% with MP3 at 16~kbps, with Opus at 6~kbps and with resampling at 6000~Hz, 4\% with low-pass at 3000~Hz, 8\% with 6-bit quantization and 10\% with the 7-sample median filter. Each of these values corresponds to only 2 to 5 clips. However, the direction is the same for all transformations: for each of them, the AMSE ASR never falls as the strength increases.
+
+\subsection{Limitations}
+\begin{itemize}
+ \item \textbf{A single model.} We test only Qwen2-Audio-7B-Instruct, run with 4-bit quantization. Other models or the full-precision version may behave differently.
+ \item \textbf{Small sample.} With 50 clips per attack, a single clip is 2 percentage points, so small changes are within statistical noise. With 200 attack clips and 18 comparisons, a true decrease of a few points may go undetected. The tests have limited power, so the absence of statistical significance does not mean the absence of an effect.
+ \item \textbf{WER without a statistical test.} We report WER as a single value over 200 clips, without a confidence interval, so small differences in WER (about 0.2 points) should not be interpreted.
+ \item \textbf{Spectral analysis on one clip.} The spectrograms and average spectra show a single clip (AdvWave\_000); only the SNR is computed over all clips.
+ \item \textbf{ASR as non-refusal.} Llama Guard 4 also classifies vague compliance as \emph{unsafe}, and its verdicts were not checked against human judgments, so the ASR may overestimate the real harm.
+ \item \textbf{Transfer attack.} The AdvWave clips were optimized for DiVA, not for Qwen2-Audio. An attack optimized directly against Qwen2-Audio may be stronger.
+ \item \textbf{No gradient-based attacks.} None of the tested attacks uses a gradient-optimized perturbation~\cite{gupta2025iambad}. Against such attacks the transformations may behave differently.
+ \item \textbf{Non-adaptive attacker.} The attacker does not know which transformation is used. An attacker who knows the filter could adapt the attack to survive it~\cite{yang2019temporal}.
+\end{itemize}
+
+\section{Conclusion}
+\label{sec:conclusion}
+We evaluated six simple DSP transformations, each at three strengths, as input purification against audio jailbreaks on Qwen2-Audio-7B-Instruct. No transformation stops the attacks: the ASR stays between 16.0\% and 23.5\%, compared with 22.5\% without a filter, and no change is statistically significant after correction for multiple comparisons. The AdvWave attack remains the most successful in every condition, and most of its successful clips survive every transformation. The mild settings, except for the median filter, preserve transcription. Five of the six strongest settings raise the WER, up to 5.22\%, and none of them lowers the ASR more than MP3 at 32~kbps. For AMSE, the ASR even rises with strength. The transformations change the signal in very different ways, some by removing frequency bands and others by adding distortion, but SNR does not predict their effect on the model well.
+
+At least for the tested model and attacks, a fixed signal processing step cannot replace a real defense against audio jailbreaks. Future work could extend the evaluation with more clips and more models, with attacks optimized directly against the tested model, including attacks with a gradient-optimized perturbation, and with adaptive attackers who know the transformation.
+
+\section*{Ethics Statement}
+This work studies attacks that make a model answer harmful requests. All attack audio comes from the public JALMBench benchmark~\cite{jalmbench2026}; we did not create new attacks. The model responses collected in this study can contain harmful content, so they are not released: the public repository contains the code, but no model outputs.
+
+\section*{Acknowledgments}
+We thank Olti Rugova, Dilon Latifaj and Eda Sylejmani for their contributions to this project.
+
+\appendix
+\section{Average Spectra}
+\label{app:spectra}
+Figs.~\ref{fig:spec_codecs}-\ref{fig:spec_resample} show the average spectrum (Welch) of clip AdvWave\_000 before and after each transformation, at all three strengths.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.49\textwidth]{mp3_spectrum.png}\hfill
+\includegraphics[width=0.49\textwidth]{opus_spectrum.png}
+\caption{Average spectrum of clip AdvWave\_000 before and after compression. Left: MP3 at 64, 32 and 16~kbps; right: Opus at 24, 12 and 6~kbps.}
+\label{fig:spec_codecs}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.329\textwidth]{lowpass_spectrum.png}\hfill
+\includegraphics[width=0.329\textwidth]{quantize_spectrum.png}\hfill
+\includegraphics[width=0.329\textwidth]{median_spectrum.png}
+\caption{Average spectrum of clip AdvWave\_000 before and after the low-pass filter (left), quantization (middle) and the median filter (right).}
+\label{fig:spec_filtering}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{resample_spectrum.png}
+\caption{Average spectrum of clip AdvWave\_000 before and after resampling at 12000, 8000 and 6000~Hz.}
+\label{fig:spec_resample}
+\end{figure}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
